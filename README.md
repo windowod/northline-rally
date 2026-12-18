@@ -31,6 +31,28 @@ godot --path .
 
 On macOS, use `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot` if the executable is outside your shell's PATH.
 
+### Export Windows and Web builds
+
+In Godot 4.8, open **Editor → Manage Export Templates** and install the
+templates that match the editor version. Import the project assets first,
+using the editor or the `--import` command above. Then, from the repository
+root, run:
+
+```bash
+out="$(pwd)/../northline-build"
+mkdir -p "$out/windows" "$out/web"
+godot --headless --path . --export-release "Windows Desktop" "$out/windows/NorthlineRally.exe"
+godot --headless --path . --export-release "Web" "$out/web/index.html"
+ls -l "$out/windows/NorthlineRally.exe" "$out/windows/NorthlineRally.pck" \
+  "$out/web/index.html" "$out/web/index.js" "$out/web/index.wasm" "$out/web/index.pck"
+```
+
+For **Windows**, zip the `.exe` and `.pck` together. Extract both to the
+same folder before launching the executable. For **Web**, zip all files
+inside the Web export folder, including the generated support files.
+`index.html` must be at the ZIP root, not inside an enclosing directory.
+Upload that ZIP as an HTML project on itch.io.
+
 ## Controls
 
 | Keyboard | Gamepad | Action |

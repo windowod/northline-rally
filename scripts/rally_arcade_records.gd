@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Catalog := preload("res://scripts/vehicles/vehicle_catalog.gd")
 const LIMIT := 10
 const MAX_NAME_LENGTH := 24
 const MAX_CHECKPOINTS := 4
@@ -19,6 +20,7 @@ func _init(file_path: String) -> void:
 		if saved is Array:
 			for row in saved:
 				if _valid(row):
+					row.car = Catalog.record_vehicle_name(row.car)
 					rows.insert(_rank(rows, row), row)
 		rows.resize(mini(rows.size(), LIMIT))
 		_tables[section] = rows
@@ -45,7 +47,9 @@ func submit(stage_id: String, result: Dictionary) -> int:
 	var rank := _rank(rows, result)
 	if rank >= LIMIT:
 		return -1
-	rows.insert(rank, result.duplicate())
+	var row := result.duplicate()
+	row.car = Catalog.record_vehicle_name(row.car)
+	rows.insert(rank, row)
 	rows.resize(mini(rows.size(), LIMIT))
 	_tables[stage_id] = rows
 	_save()

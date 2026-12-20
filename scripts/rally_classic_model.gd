@@ -1,47 +1,47 @@
-extends "res://scripts/rally_delta_model.gd"
+extends "res://scripts/rally_imported_model.gd"
 
-const ESCORA_ASSET := preload("res://assets/vehicles/forde_escora/forde_escora.glb")
-const EscoraPaint := preload("res://assets/vehicles/forde_escora/escora_paint.png")
-const EscoraMaterials := preload("res://assets/vehicles/forde_escora/escora_materials.png")
-const LANCERRA_ASSET := preload("res://assets/vehicles/mitsubara_lancerra/mitsubara_lancerra.glb")
-const LancerraPaint := preload("res://assets/vehicles/mitsubara_lancerra/lancerra_paint.png")
-const LancerraMaterials := preload("res://assets/vehicles/mitsubara_lancerra/lancerra_materials.png")
+const H05_ASSET := preload("res://assets/vehicles/northline_h05/northline_h05.glb")
+const H05Paint := preload("res://assets/vehicles/northline_h05/paint.png")
+const H05Materials := preload("res://assets/vehicles/northline_h05/materials.png")
+const S03_ASSET := preload("res://assets/vehicles/northline_s03/northline_s03.glb")
+const S03Paint := preload("res://assets/vehicles/northline_s03/paint.png")
+const S03Materials := preload("res://assets/vehicles/northline_s03/materials.png")
 const ClassicSurface := preload("res://shaders/rally_classic_surface.gdshader")
 const ClassicGlazing := preload("res://shaders/rally_classic_glazing.gdshader")
 
 
-var _lancerra := false
+var _s03 := false
 
 
 func configure_spec(spec: Resource) -> void:
-	_lancerra = spec.id == 3
+	_s03 = spec.id == 3
 
 
 func _asset_scene() -> PackedScene:
-	return LANCERRA_ASSET if _lancerra else ESCORA_ASSET
+	return S03_ASSET if _s03 else H05_ASSET
 
 
 func _detail_material(source: StandardMaterial3D) -> Material:
 	if source.resource_name == "ClassicGlazing":
 		var glass := ShaderMaterial.new()
 		glass.shader = ClassicGlazing
-		glass.set_shader_parameter("paint_map", LancerraPaint if _lancerra else EscoraPaint)
-		glass.set_shader_parameter("material_map", LancerraMaterials if _lancerra else EscoraMaterials)
+		glass.set_shader_parameter("paint_map", S03Paint if _s03 else H05Paint)
+		glass.set_shader_parameter("material_map", S03Materials if _s03 else H05Materials)
 		return glass
-	if source.resource_name in ["ClassicPaint", "DeltaHeadlights", "DeltaTaillights"]:
+	if source.resource_name in ["ClassicPaint", "VehicleHeadlights", "VehicleTaillights"]:
 		var material := ShaderMaterial.new()
 		material.shader = ClassicSurface
-		material.set_shader_parameter("paint_map", LancerraPaint if _lancerra else EscoraPaint)
-		material.set_shader_parameter("material_map", LancerraMaterials if _lancerra else EscoraMaterials)
-		if _lancerra:
+		material.set_shader_parameter("paint_map", S03Paint if _s03 else H05Paint)
+		material.set_shader_parameter("material_map", S03Materials if _s03 else H05Materials)
+		if _s03:
 			material.set_shader_parameter("livery_color", Color("#d73227"))
 			material.set_shader_parameter("secondary_color", Color("#941e1d"))
 			material.set_shader_parameter("accent_color", Color("#323735"))
 		material.set_shader_parameter("gravel_dust", GravelDust)
 		material.set_shader_parameter("lens_prisms", LensPrisms)
-		material.set_shader_parameter("emission_energy", 0.32 if source.resource_name == "DeltaTaillights" else 0.0)
+		material.set_shader_parameter("emission_energy", 0.32 if source.resource_name == "VehicleTaillights" else 0.0)
 		return material
-	if source.resource_name == "DeltaWheelAlloy":
+	if source.resource_name == "VehicleWheelAlloy":
 		var alloy := _surface_material(Color("#b2b8ba"), 0.52, 0.49, 0.14, 0.49)
 		alloy.set_shader_parameter("wheel_surface", true)
 		return alloy
@@ -60,7 +60,7 @@ func _build_cabin() -> void:
 	var cabin := _material(Color("#202729"), 0.86)
 	var fabric := _material(Color("#303941"), 0.88)
 	var bolsters := _material(Color("#151c20"), 0.85)
-	var harness := _material(Color("#b74332" if _lancerra else "#536a9f"), 0.83)
+	var harness := _material(Color("#b74332" if _s03 else "#536a9f"), 0.83)
 	var cage := _material(Color("#62696b"), 0.47, 0.28)
 	var dashboard := _material(Color("#1b2224"), 0.92)
 	mesh.box(cabin, Vector3(-0.62, 0.47, -0.85), Vector3(0.62, 0.56, 1.11))

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://d1bn8jl54sgcv"
-path="res://.godot/imported/lancia_delta.glb-e8216ed62c5aa416864c83d1135f88d2.scn"
+path="res://.godot/imported/northline_r04.glb-3aea3d17b7e2dc211b9f23d4d2194f9a.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/lancia_delta/lancia_delta.glb"
-dest_files=["res://.godot/imported/lancia_delta.glb-e8216ed62c5aa416864c83d1135f88d2.scn"]
+source_file="res://assets/vehicles/northline_r04/northline_r04.glb"
+dest_files=["res://.godot/imported/northline_r04.glb-3aea3d17b7e2dc211b9f23d4d2194f9a.scn"]
 
 [params]
 

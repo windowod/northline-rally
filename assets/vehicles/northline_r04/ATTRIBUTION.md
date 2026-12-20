@@ -8,4 +8,4 @@ The game version converts the model to GLB, adjusts its scale and orientation, a
 
 The updated body mesh adds narrow bevels to sharp convex panel edges and smooths shallow normal seams. `gravel_dust.png` and `lens_prisms.png` were generated for Northline Rally with OpenAI ImageGen and are used by the game's paint, tire and lamp shaders as grayscale material detail maps.
 
-The game uses the fictional display name Deltra HF and replaces the two sponsor wordmarks on the body texture with Northline Rally lettering.
+The game uses the fictional display name NORTHLINE R04 and replaces the two sponsor wordmarks on the body texture with Northline Rally lettering.

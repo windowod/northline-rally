@@ -1,6 +1,8 @@
 # Northline Rally
 
-Race the Deltra HF, Northline Coupé, Lancerra Evo VI or Escora RS on five alpine gravel stages — High Pass, Pine Ridge, Slate Gorge, Clearwater Basin and Summit Run. Follow the pace notes, negotiate ramps, pits, standing water and elevation changes, clear four checkpoints and beat your personal best on each stage.
+Race the Northline R04, Northline Coupé, Northline S03 or Northline H05 on five alpine gravel stages — High Pass, Pine Ridge, Slate Gorge, Clearwater Basin and Summit Run. Follow the pace notes, negotiate ramps, pits, standing water and elevation changes, clear four checkpoints and beat your personal best on each stage.
+
+See the [changelog](CHANGELOG.md) for the changes in version 0.2.
 
 Pine Ridge zigzags between three forest-road legs with braking zones and crests. Slate Gorge sweeps around a ridge before turning back down the valley. Clearwater Basin follows a horseshoe around a lake with wet chicanes and five water crossings, while Summit Run climbs through opposing mountain terraces and uphill hairpins. Closed access-road junctions mark changes of bearing. Rock obstructions cut into alternate lanes, with roadside arrows and bilingual co-driver calls guiding drivers through the remaining passage. Jumps and flooded dips span the full drivable width. The redesigned stages have their own best times and ghosts, with the previous layouts' records preserved in the save file.
 
@@ -83,7 +85,7 @@ On macOS, use `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`
 - [x] **Terrain pace notes.** English and Russian radio calls for upcoming road hazards and grades.
 - [x] **Screen and controls.** Fullscreen at the display's current resolution, adjustable resolution, gamepad input and illustrated controls.
 
-- [x] **Vehicle physics.** Four-wheel suspension, tire slip, torque-based engines and independent car specifications. The Deltra HF, Lancerra Evo VI and Escora RS use permanent AWD, and the Northline Coupé uses RWD.
+- [x] **Vehicle physics.** Four-wheel suspension, tire slip, torque-based engines and independent car specifications. The Northline R04, Northline S03 and Northline H05 use permanent AWD, and the Northline Coupé uses RWD.
 
 ### Future ideas
 
@@ -106,7 +108,7 @@ After importing the assets, run the automated full-stage drive from the reposito
 godot --headless --path . --fixed-fps 60 --script res://tests/smoke.gd
 ```
 
-The vehicle physics test measures Delta acceleration, braking, wheel loads, surface contact, landing and independent vehicle profiles.
+The vehicle physics test measures Northline R04 acceleration, braking, wheel loads, surface contact, landing and independent vehicle profiles.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/vehicle_physics.gd
@@ -144,16 +146,15 @@ Add `--capture=/path/to/existing/directory` at the end to save screenshots of th
 
 ## License
 
-The original Northline Rally game code is licensed under the [MIT License](LICENSE). Asset credits and the terms for third-party assets are listed below.
+The original Northline Rally game code is licensed under the [MIT License](LICENSE). Asset credits and the terms for third-party assets are listed below. The Godot engine and its third-party license notices are in [GODOT_LICENSES.txt](GODOT_LICENSES.txt).
 
 ## Asset credits
 
-- TARANTULA created the original Lancia Delta model and body texture under CC BY 4.0. Northline Rally adapts the model for steering, wheel animation, and working lights. [Vehicle credits](assets/vehicles/lancia_delta/ATTRIBUTION.md)
-- whega created the original Ford Escort RS Cosworth printable model under CC BY 4.0. Northline Rally adapts the body, wing and wheels as Escora RS, with new textures, working lights and wheel pivots. [Vehicle credits](assets/vehicles/forde_escora/ATTRIBUTION.md)
-- whega created the original Mitsubishi Lancer Evolution VI printable model under CC BY 4.0. Northline Rally adapts it as Lancerra Evo VI. [Vehicle credits](assets/vehicles/mitsubara_lancerra/ATTRIBUTION.md)
+- TARANTULA created the original Lancia Delta model and body texture under CC BY 4.0. Northline Rally adapts the model as Northline R04 with a new livery, steering, wheel animation, and working lights. [Vehicle credits](assets/vehicles/northline_r04/ATTRIBUTION.md)
+- whega created the original Ford Escort RS Cosworth printable model under CC BY 4.0. Northline Rally adapts the body, wing and wheels as Northline H05, with new textures, working lights and wheel pivots. [Vehicle credits](assets/vehicles/northline_h05/ATTRIBUTION.md)
+- whega created the original Mitsubishi Lancer Evolution VI printable model under CC BY 4.0. Northline Rally adapts it as Northline S03. [Vehicle credits](assets/vehicles/northline_s03/ATTRIBUTION.md)
 - High Pass uses assets from Poly Haven and Free Game 3D Assets, with mountain relief adapted from Copernicus DEM. [Environment credits](assets/stage/ATTRIBUTION.md)
 - The offline English and Russian radio co-driver recordings were generated with Piper and encoded as Ogg Vorbis. [Voice credits](assets/codriver/ATTRIBUTION.md)
 - The title-screen track is **Super Wreck Roadway** by Umplix, released under CC0. [Music credits](assets/music/ATTRIBUTION.md)
-- The title-screen illustration was created with ImageGen.
-- Stage previews and garage thumbnails were rendered from the game. [Menu artwork credits](assets/ui/ATTRIBUTION.md)
+- The title-screen cover, stage previews and garage thumbnails were rendered from the game. [Menu artwork credits](assets/ui/ATTRIBUTION.md)
 - The bundled UI fonts use the Roboto, Roboto Condensed and Roboto Mono families under the SIL Open Font License. [Font credits](assets/ui/fonts/ATTRIBUTION.md)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnhql3n57uq7e"
-path="res://.godot/imported/lancerra_paint.png-0d67a56b427ad27de81033bdab40de66.ctex"
+uid="uid://bonyryrasd3l6"
+path="res://.godot/imported/paint.png-62a2f146d71ec6feb53859c19b3c8b73.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vehicles/mitsubara_lancerra/lancerra_paint.png"
-dest_files=["res://.godot/imported/lancerra_paint.png-0d67a56b427ad27de81033bdab40de66.ctex"]
+source_file="res://assets/vehicles/northline_h05/paint.png"
+dest_files=["res://.godot/imported/paint.png-62a2f146d71ec6feb53859c19b3c8b73.ctex"]
 
 [params]
 

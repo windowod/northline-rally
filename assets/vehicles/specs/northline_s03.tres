@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = 3
-display_name = "LANCERRA EVO VI"
+display_name = "NORTHLINE S03"
 model_script = ExtResource("2")
 model_credit = "WHEGA · CC BY 4.0"
 mass_kg = 1230.0

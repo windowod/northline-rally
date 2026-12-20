@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://1qysvx5qlytw"
-path="res://.godot/imported/mitsubara_lancerra.glb-ea1e766cfb7c9110fda79b1b27d7ba7a.scn"
+uid="uid://m0c0w1mhh76"
+path="res://.godot/imported/northline_h05.glb-21fb5045901a57a62c3d8235d7eda9cf.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/mitsubara_lancerra/mitsubara_lancerra.glb"
-dest_files=["res://.godot/imported/mitsubara_lancerra.glb-ea1e766cfb7c9110fda79b1b27d7ba7a.scn"]
+source_file="res://assets/vehicles/northline_h05/northline_h05.glb"
+dest_files=["res://.godot/imported/northline_h05.glb-21fb5045901a57a62c3d8235d7eda9cf.scn"]
 
 [params]
 

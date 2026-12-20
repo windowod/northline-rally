@@ -105,7 +105,7 @@ var _stage_ready := PackedByteArray()
 var _building_stage_index := -1
 var _stage_worker := Thread.new()
 var _start_when_ready := false
-var _selected_vehicle := Car.Vehicle.DELTA
+var _selected_vehicle := Car.Vehicle.R04
 var _stage_summaries: Array[Dictionary] = []
 var _record_config := ConfigFile.new()
 var car: Car
@@ -1141,7 +1141,7 @@ func _load_settings() -> void:
 	var resolution_value: Variant = config.get_value("display", "resolution", screen_resolution)
 	var hud_value: Variant = config.get_value("display", "full_hud", true)
 	var stage_value: Variant = config.get_value("selection", "stage", 0)
-	var vehicle_value: Variant = config.get_value("selection", "vehicle", Car.Vehicle.DELTA)
+	var vehicle_value: Variant = config.get_value("selection", "vehicle", Car.Vehicle.R04)
 	var race_mode_value: Variant = config.get_value("selection", "mode", "time")
 	if interface_value is String and interface_value in ["en", "ru"]:
 		interface_language = interface_value

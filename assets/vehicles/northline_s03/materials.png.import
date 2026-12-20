@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bes061c6xatsv"
-path="res://.godot/imported/lancerra_materials.png-20f64d79b20d8d3c06bff3120b97fcd4.ctex"
+path="res://.godot/imported/materials.png-79f82f451dd82906dd3af9092c1ebea6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vehicles/mitsubara_lancerra/lancerra_materials.png"
-dest_files=["res://.godot/imported/lancerra_materials.png-20f64d79b20d8d3c06bff3120b97fcd4.ctex"]
+source_file="res://assets/vehicles/northline_s03/materials.png"
+dest_files=["res://.godot/imported/materials.png-79f82f451dd82906dd3af9092c1ebea6.ctex"]
 
 [params]
 

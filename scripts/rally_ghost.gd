@@ -18,11 +18,11 @@ const RIGHT_STEER := 20
 
 var best_samples := PackedFloat32Array()
 var best_splits := PackedFloat32Array()
-var best_vehicle := Car.Vehicle.DELTA
+var best_vehicle := Car.Vehicle.R04
 var _best_replay_seconds := 0.0
 var run_samples := PackedFloat32Array()
 var run_splits := PackedFloat32Array()
-var run_vehicle := Car.Vehicle.DELTA
+var run_vehicle := Car.Vehicle.R04
 
 var _model: CarModel
 var _material: StandardMaterial3D

@@ -29,8 +29,8 @@ func _run() -> void:
 	root.add_child(car)
 	car.surface_query = func(_point: Vector3) -> int: return surface
 	await _check_specs()
-	await _check_delta_performance()
-	await _check_delta_top_speed()
+	await _check_r04_performance()
+	await _check_r04_top_speed()
 	await _check_surfaces_and_drive()
 	await _check_suspension_and_landing()
 	print("Vehicle physics test failures: ", failures)
@@ -38,37 +38,37 @@ func _run() -> void:
 
 
 func _check_specs() -> void:
-	var original := Catalog.create_spec(Car.Vehicle.DELTA)
-	var copy := Catalog.create_spec(Car.Vehicle.DELTA)
+	var original := Catalog.create_spec(Car.Vehicle.R04)
+	var copy := Catalog.create_spec(Car.Vehicle.R04)
 	copy.mass_kg = 777.0
 	copy.forward_ratios[0] = 99.0
-	_check(original.mass_kg == 1340.0 and Catalog.create_spec(Car.Vehicle.DELTA).forward_ratios[0] == 3.5,
+	_check(original.mass_kg == 1340.0 and Catalog.create_spec(Car.Vehicle.R04).forward_ratios[0] == 3.5,
 		"Vehicle profiles are independent copies")
-	var coupe := Catalog.create_spec(Car.Vehicle.NORTHLINE)
+	var coupe := Catalog.create_spec(Car.Vehicle.COUPE)
 	_check(coupe.mass_kg != original.mass_kg and coupe.front_torque_fraction == 0.0 and original.front_torque_fraction == 0.47,
-		"Delta AWD and Northline RWD have distinct mass and transmission")
+		"R04 AWD and Northline RWD have distinct mass and transmission")
 	var seen: Array[int] = []
-	var id := int(Car.Vehicle.DELTA)
+	var id := int(Car.Vehicle.R04)
 	for index in Catalog.SPECS.size():
 		seen.append(id)
 		id = Catalog.next_vehicle(id)
-	_check(seen.count(Car.Vehicle.DELTA) == 1 and seen.count(Car.Vehicle.NORTHLINE) == 1
-		and id == Car.Vehicle.DELTA and seen.size() == Catalog.SPECS.size(), "Catalog cycles through all stable replay IDs")
+	_check(seen.count(Car.Vehicle.R04) == 1 and seen.count(Car.Vehicle.COUPE) == 1
+		and id == Car.Vehicle.R04 and seen.size() == Catalog.SPECS.size(), "Catalog cycles through all stable replay IDs")
 	var unique := {}
 	for spec in Catalog.SPECS:
 		unique[spec.id] = true
 	_check(unique.size() == Catalog.SPECS.size(), "All catalog entries use unique stable IDs")
-	await _settle(Car.Vehicle.DELTA)
+	await _settle(Car.Vehicle.R04)
 	var front_load := car.wheels[0].load + car.wheels[1].load
 	var total_load := _total_load()
 	_check(absf(total_load / (car.mass * Car.GRAVITY) - 1.0) < 0.02 and absf(front_load / total_load - 0.637) < 0.02,
 		"Four springs carry the specified static mass distribution")
 
 
-func _check_delta_performance() -> void:
+func _check_r04_performance() -> void:
 	var seconds := await _accelerate_to(100.0)
 	_check(seconds >= 5.0 and seconds <= 7.2 and car.gear >= 2,
-		"Delta asphalt acceleration 0-100: %.2f s, gear %d (factory 5.7 s)" % [seconds, car.gear])
+		"R04 asphalt acceleration 0-100: %.2f s, gear %d (factory 5.7 s)" % [seconds, car.gear])
 	var front_before := car.wheels[0].load + car.wheels[1].load
 	var start := car.position
 	Input.action_release(&"throttle")
@@ -81,26 +81,26 @@ func _check_delta_performance() -> void:
 			break
 	var stopping_distance := start.distance_to(car.position)
 	_check(stopping_distance >= 32.0 and stopping_distance <= 44.0 and car.speed_kph < 2.0,
-		"Delta asphalt braking from 100 km/h: %.1f m (road tests approximately 37 m)" % stopping_distance)
+		"R04 asphalt braking from 100 km/h: %.1f m (road tests approximately 37 m)" % stopping_distance)
 	_check(peak_front > front_before + 1200.0, "Braking physically transfers load to the front axle")
 	await _frames(50)
 	_check(car.gear == -1 and car.velocity.dot(-car.basis.z) < -0.5, "Brake engages reverse only after stopping")
 	Input.action_release(&"brake")
 
 
-func _check_delta_top_speed() -> void:
-	await _settle(Car.Vehicle.DELTA)
+func _check_r04_top_speed() -> void:
+	await _settle(Car.Vehicle.R04)
 	Input.action_press(&"throttle")
 	await _frames(4200)
 	_check(car.speed_kph >= 210.0 and car.speed_kph <= 230.0 and car.gear == 5,
-		"Delta flat asphalt top speed after 70 s: %.1f km/h (factory 220 km/h)" % car.speed_kph)
+		"R04 flat asphalt top speed after 70 s: %.1f km/h (factory 220 km/h)" % car.speed_kph)
 	Input.action_release(&"throttle")
 
 
 func _check_surfaces_and_drive() -> void:
 	surface = Spec.Surface.GRAVEL
-	await _settle(Car.Vehicle.DELTA)
-	var delta_time := await _accelerate_to(50.0)
+	await _settle(Car.Vehicle.R04)
+	var r04_time := await _accelerate_to(50.0)
 	Input.action_release(&"throttle")
 	Input.action_press(&"steer_right")
 	Input.action_press(&"handbrake")
@@ -114,11 +114,11 @@ func _check_surfaces_and_drive() -> void:
 		"Handbrake locks the rear wheels and produces yaw and slip")
 	Input.action_release(&"handbrake")
 	Input.action_release(&"steer_right")
-	await _settle(Car.Vehicle.NORTHLINE)
+	await _settle(Car.Vehicle.COUPE)
 	var coupe_time := await _accelerate_to(50.0)
-	_check(coupe_time > delta_time + 0.35, "Different cars accelerate differently on gravel (AWD %.2f s / RWD %.2f s)" % [delta_time, coupe_time])
+	_check(coupe_time > r04_time + 0.35, "Different cars accelerate differently on gravel (AWD %.2f s / RWD %.2f s)" % [r04_time, coupe_time])
 	Input.action_release(&"throttle")
-	await _settle(Car.Vehicle.DELTA)
+	await _settle(Car.Vehicle.R04)
 	car.surface_query = func(point: Vector3) -> int: return Spec.Surface.WATER if point.x < 0.0 else Spec.Surface.GRAVEL
 	await _frames(4)
 	_check(car.wheels[0].surface == Spec.Surface.WATER and car.wheels[2].surface == Spec.Surface.WATER

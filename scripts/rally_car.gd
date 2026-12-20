@@ -8,7 +8,7 @@ const REVERSE_DELAY := 0.22
 const TAU_OVER_60 := TAU / 60.0
 
 # Existing IDs are persisted by saved ghosts. Leave gaps for other period cars.
-enum Vehicle { DELTA = 0, NORTHLINE = 1, LANCERRA = 3, ESCORA = 5 }
+enum Vehicle { R04 = 0, COUPE = 1, S03 = 3, H05 = 5 }
 
 class Wheel:
 	var position := Vector3.ZERO
@@ -23,7 +23,7 @@ class Wheel:
 	var surface := Spec.Surface.GRAVEL
 	var grounded := false
 
-var vehicle: int = Vehicle.DELTA
+var vehicle: int = Vehicle.R04
 var spec: Spec
 var drive_enabled := false
 var speed_kph := 0.0

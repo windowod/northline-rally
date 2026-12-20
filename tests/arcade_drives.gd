@@ -81,7 +81,7 @@ func _run_case(index: int, vehicle: int, style: String, use_keyboard: bool) -> v
 		return
 	var car_label := game.car.spec.display_name.to_lower().replace(" ", "-")
 	if vehicle == 0:
-		car_label = "delta"
+		car_label = "r04"
 	elif vehicle == 1:
 		car_label = "coupe"
 	var label := "%s-%s-%s-%s" % [STAGE.STAGE_IDS[index], car_label, style, "key" if keyboard else "joy"]

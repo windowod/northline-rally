@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bonyryrasd3l6"
-path="res://.godot/imported/escora_paint.png-0d719d28b860a40cacf07fc32fdd80d7.ctex"
+uid="uid://bes75fo13k23u"
+path="res://.godot/imported/lens_prisms.png-087b9f2e72039fa60fee7dd0c0e68cf1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vehicles/forde_escora/escora_paint.png"
-dest_files=["res://.godot/imported/escora_paint.png-0d719d28b860a40cacf07fc32fdd80d7.ctex"]
+source_file="res://assets/vehicles/northline_r04/lens_prisms.png"
+dest_files=["res://.godot/imported/lens_prisms.png-087b9f2e72039fa60fee7dd0c0e68cf1.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

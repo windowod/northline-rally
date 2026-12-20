@@ -28,16 +28,16 @@ func _run() -> void:
 	car = Car.new()
 	root.add_child(car)
 	car.surface_query = func(_point: Vector3) -> int: return surface
-	var expected_ids := [Car.Vehicle.DELTA, Car.Vehicle.NORTHLINE, Car.Vehicle.LANCERRA, Car.Vehicle.ESCORA]
+	var expected_ids := [Car.Vehicle.R04, Car.Vehicle.COUPE, Car.Vehicle.S03, Car.Vehicle.H05]
 	var actual_ids: Array[int] = []
 	for reference: Spec in Catalog.SPECS:
 		actual_ids.append(reference.id)
 	_check(actual_ids == expected_ids, "Catalog exposes the four confirmed vehicle IDs in stable order")
-	var lancerra := Catalog.create_spec(Car.Vehicle.LANCERRA)
-	var escora := Catalog.create_spec(Car.Vehicle.ESCORA)
-	_check(lancerra.forward_ratios.size() == 6 and escora.forward_ratios.size() == 7
-		and lancerra.front_torque_fraction > 0.5 and escora.front_torque_fraction < 0.5
-		and lancerra.front_spring_rate != escora.front_spring_rate,
+	var s03 := Catalog.create_spec(Car.Vehicle.S03)
+	var h05 := Catalog.create_spec(Car.Vehicle.H05)
+	_check(s03.forward_ratios.size() == 6 and h05.forward_ratios.size() == 7
+		and s03.front_torque_fraction > 0.5 and h05.front_torque_fraction < 0.5
+		and s03.front_spring_rate != h05.front_spring_rate,
 		"The two Group A cars use different gearsets, torque distribution and suspension")
 	for reference: Spec in Catalog.SPECS:
 		if reference.id < 2:

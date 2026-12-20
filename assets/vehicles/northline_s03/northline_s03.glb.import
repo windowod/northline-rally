@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://m0c0w1mhh76"
-path="res://.godot/imported/forde_escora.glb-2656121b6dae154d93af80fa4268fee3.scn"
+uid="uid://1qysvx5qlytw"
+path="res://.godot/imported/northline_s03.glb-3688a644b00118b4360346dfa41270ae.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/forde_escora/forde_escora.glb"
-dest_files=["res://.godot/imported/forde_escora.glb-2656121b6dae154d93af80fa4268fee3.scn"]
+source_file="res://assets/vehicles/northline_s03/northline_s03.glb"
+dest_files=["res://.godot/imported/northline_s03.glb-3688a644b00118b4360346dfa41270ae.scn"]
 
 [params]
 

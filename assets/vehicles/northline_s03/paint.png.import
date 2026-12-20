@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bes75fo13k23u"
-path="res://.godot/imported/lens_prisms.png-c124d94e1fc9e192a19d373a0c671f74.ctex"
+uid="uid://dnhql3n57uq7e"
+path="res://.godot/imported/paint.png-e50d4ab645484650385b1d314bee6ea2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/vehicles/lancia_delta/lens_prisms.png"
-dest_files=["res://.godot/imported/lens_prisms.png-c124d94e1fc9e192a19d373a0c671f74.ctex"]
+source_file="res://assets/vehicles/northline_s03/paint.png"
+dest_files=["res://.godot/imported/paint.png-e50d4ab645484650385b1d314bee6ea2.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

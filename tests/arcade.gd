@@ -1,6 +1,7 @@
 extends "res://tests/smoke.gd"
 
 const Records := preload("res://scripts/rally_arcade_records.gd")
+const TimeRecords := preload("res://scripts/rally_time_records.gd")
 const Stage := preload("res://scripts/rally_stage.gd")
 var prefix: String
 
@@ -12,6 +13,7 @@ func _run() -> void:
 	await _check_arcade_rules()
 	_check_stage_bonuses()
 	_check_rankings()
+	_check_record_vehicle_names()
 	await _check_records_screen()
 	await _check_reload()
 	await _check_reduced_last_bonuses()
@@ -199,6 +201,43 @@ func _check_rankings() -> void:
 		"A result outside the top ten receives no rank")
 	_check(game.arcade_records.results(Stage.STAGE_IDS[0]).size() == 2 and game.arcade_records.results(Stage.STAGE_IDS[2]).is_empty(),
 		"Arcade tables are independent by stage")
+
+
+func _check_record_vehicle_names() -> void:
+	# Historical on-disk aliases, including the earlier full-length display names.
+	var aliases := ["LANCIA DELTA HF INTEGRALE EVO 2", "LANZIA DELTRA HF", "deltra hf",
+		"LANCERRA EVO VI", "MITSUBARA LANCERRA EVO VI", " ESCORA RS ", "FORDE ESCORA RS",
+		"NORTHLINE COUPÉ", "Unknown vehicle"]
+	var expected := ["NORTHLINE R04", "NORTHLINE R04", "NORTHLINE R04",
+		"NORTHLINE S03", "NORTHLINE S03", "NORTHLINE H05", "NORTHLINE H05",
+		"NORTHLINE COUPÉ", ""]
+	var arcade_rows: Array[Dictionary] = []
+	var time_rows: Array[Dictionary] = []
+	for index in aliases.size():
+		arcade_rows.append({"name": str(index), "car": aliases[index], "date": "2026-12-20",
+			"distance": 100 - index, "checkpoints": 1, "remaining_ms": 4000})
+		time_rows.append({"name": str(index), "car": aliases[index], "date": "2026-12-20",
+			"time": 70.0 + index, "penalty": 3.0})
+	var config := ConfigFile.new()
+	config.set_value("test", "results", arcade_rows)
+	config.set_value("test", "time_results", time_rows)
+	var path := prefix + ".vehicle-names.cfg"
+	_check(config.save(path) == OK, "Save fixtures in the historical record format")
+	var arcade := Records.new(path)
+	var migrated_arcade := arcade.results("test")
+	var migrated_time := TimeRecords.results(config, "test", 0.0, {}, 5)
+	var all_match := migrated_arcade.size() == expected.size() and migrated_time.size() == expected.size()
+	if all_match:
+		for index in expected.size():
+			all_match = all_match and migrated_arcade[index].car == expected[index] \
+				and migrated_arcade[index].distance == 100 - index and migrated_time[index].car == expected[index] \
+				and migrated_time[index].time == 70.0 + index and migrated_time[index].penalty == 3.0
+	_check(all_match, "Both record tables migrate known vehicle names and preserve scores")
+	arcade.submit("test", arcade_rows[0])
+	TimeRecords.submit(migrated_time, time_rows[0])
+	_check(arcade.results("test")[1].car == expected[0] and migrated_time[1].car == expected[0],
+		"Record submissions normalize historical names as well")
+	DirAccess.remove_absolute(path)
 
 
 func _check_records_screen() -> void:

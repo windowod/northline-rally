@@ -48,7 +48,7 @@ func _check_launch_setup() -> void:
 	await _process_update()
 	game.hud.buttons[&"garage_car_1"].pressed.emit()
 	game.hud.buttons[&"garage_confirm"].pressed.emit()
-	_check(game.car.vehicle == Rally.Car.Vehicle.NORTHLINE and game.phase == Rally.Phase.MENU,
+	_check(game.car.vehicle == Rally.Car.Vehicle.COUPE and game.phase == Rally.Phase.MENU,
 		"Garage selection applies Northline and returns to the same setup")
 	_key(KEY_F1)
 	await _process_update()
@@ -67,7 +67,7 @@ func _check_restored_setup() -> void:
 	game.queue_free()
 	await _process_update()
 	await _open_game()
-	_check(game.stage_index == 4 and game.arcade_mode and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE
+	_check(game.stage_index == 4 and game.arcade_mode and game.car.vehicle == Rally.Car.Vehicle.COUPE
 		and not game.hud._display.full_hud, "Stage, car, mode and HUD survive a fresh game instance")
 	_key(KEY_ENTER)
 	await _frames(4)
@@ -107,7 +107,7 @@ func _check_records_and_results() -> void:
 		"Finish displays the actual cumulative checkpoint and finish times")
 	game.hud.buttons[&"next_stage"].pressed.emit()
 	await _await_stage(1)
-	_check(game.stage_index == 1 and not game.arcade_mode and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE,
+	_check(game.stage_index == 1 and not game.arcade_mode and game.car.vehicle == Rally.Car.Vehicle.COUPE,
 		"Next stage advances the course and retains mode and car")
 
 

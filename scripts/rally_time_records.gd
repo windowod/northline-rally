@@ -46,7 +46,9 @@ static func submit(rows: Array[Dictionary], result: Dictionary) -> int:
 	var rank := _rank(rows, result.time)
 	if rank >= LIMIT:
 		return -1
-	rows.insert(rank, result.duplicate())
+	var row := result.duplicate()
+	row.car = Catalog.record_vehicle_name(row.get("car", ""))
+	rows.insert(rank, row)
 	rows.resize(mini(rows.size(), LIMIT))
 	return rank
 
@@ -56,6 +58,7 @@ static func _clean_row(entry: Dictionary, gate_count: int) -> Dictionary:
 	for key in ["name", "car", "date"]:
 		if entry.get(key) is String:
 			row[key] = entry[key]
+	row.car = Catalog.record_vehicle_name(row.car)
 	if _is_number(entry.get("penalty")) and entry.penalty >= 0.0:
 		row.penalty = float(entry.penalty)
 	var splits: Variant = entry.get("splits")

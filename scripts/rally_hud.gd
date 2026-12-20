@@ -1763,7 +1763,7 @@ func _draw_time_records(view: Vector2) -> void:
 		var shade := Color("#473e24") if own else (Color("#2b302e") if index % 2 == 0 else INK)
 		_panel(Rect2(center + Vector2(-435, y), Vector2(870, 26)), shade)
 		var color := GOLD if index < 3 or own else PAPER
-		var car := String(row.get("car", ""))
+		var car := Catalog.record_vehicle_name(String(row.get("car", "")))
 		var date := String(row.get("date", ""))
 		_text(center + Vector2(cols[0], y + 19), "%02d" % (index + 1), 15, color, mono_font)
 		for i in 3:
@@ -1865,14 +1865,9 @@ func _draw_arcade_table(view: Vector2, finished: bool) -> void:
 			_panel(Rect2(center + Vector2(-435, y), Vector2(870, 27)), Color("#292e2b"))
 		var color := GOLD if current or index < 3 else PAPER
 		_text(center + Vector2(columns[0], y + 20), "%02d" % (index + 1), 16, color, mono_font)
-		var recorded_car: String = row.car
-		match recorded_car:
-			"LANCIA DELTA HF INTEGRALE EVO 2", "LANZIA DELTRA HF":
-				recorded_car = Catalog.create_spec(0).display_name
-			"MITSUBARA LANCERRA EVO VI":
-				recorded_car = Catalog.create_spec(3).display_name
-			"FORDE ESCORA RS":
-				recorded_car = Catalog.create_spec(5).display_name
+		var recorded_car := Catalog.record_vehicle_name(row.car)
+		if recorded_car.is_empty():
+			recorded_car = "—"
 		var values := [row.name, recorded_car, row.date, str(row.distance), str(row.checkpoints), "%.3f" % (row.remaining_ms / 1000.0)]
 		for column in range(1, columns.size()):
 			var value: String = values[column - 1]
@@ -1902,7 +1897,9 @@ func _record_hover(center: Vector2, rows: Array[Dictionary], start: float, heigh
 		return
 	var row := rows[index]
 	var name := String(row.get("name", ""))
-	var car_name := String(row.get("car", ""))
+	var car_name := Catalog.record_vehicle_name(String(row.get("car", "")))
+	if car_name.is_empty():
+		car_name = "—"
 	if name == _ellipsis(name, name_width, 17, bold_font) and car_name == _ellipsis(car_name, car_width, 16, bold_font):
 		return
 	var description := name + "  /  " + car_name

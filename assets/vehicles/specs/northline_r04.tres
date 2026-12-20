@@ -1,12 +1,12 @@
 [gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/vehicles/vehicle_spec.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/rally_delta_model.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/rally_imported_model.gd" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = 0
-display_name = "DELTRA HF"
+display_name = "NORTHLINE R04"
 model_script = ExtResource("2")
 model_credit = "TARANTULA · CC BY 4.0"
 mass_kg = 1340.0

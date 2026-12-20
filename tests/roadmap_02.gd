@@ -101,7 +101,7 @@ func _record_first_run() -> void:
 	await _drive_stage()
 	_check(game.phase == Rally.Phase.FINISHED and not game.new_record and is_equal_approx(game.best_time, LEGACY_BEST),
 		"A slower complete drive preserves the faster historic result")
-	_check(game.ghost.has_replay() and game.ghost.best_vehicle == Rally.Car.Vehicle.DELTA, "The first valid finish captures a ghost even without beating the old record")
+	_check(game.ghost.has_replay() and game.ghost.best_vehicle == Rally.Car.Vehicle.R04, "The first valid finish captures a ghost even without beating the old record")
 	_check(game.ghost.best_splits.size() == game.gates.size() and absf(game.ghost.best_splits[-1] - game.ghost.best_replay_time()) < 0.01,
 		"All four checkpoints and finish are recorded in result time")
 	_check(game.spoken_notes.count(1) == game.pace_notes.size(), "All scheduled turn cues are called during a complete drive")
@@ -145,12 +145,12 @@ func _check_replay_and_improve() -> void:
 	_key(KEY_RIGHT)
 	_key(KEY_ENTER)
 	await _frames(2)
-	_check(game.car.vehicle == Rally.Car.Vehicle.NORTHLINE and not game.ghost.visible,
+	_check(game.car.vehicle == Rally.Car.Vehicle.COUPE and not game.ghost.visible,
 		"Menu hides the ghost while switching vehicles")
 	_key(KEY_ENTER)
 	await _frames(185)
 	var model := game.ghost._model
-	_check(model is DeltaModel and game.ghost.visible, "Northline still races the actual Lancia record")
+	_check(model is ImportedModel and game.ghost.visible, "Northline Coupé still races the recorded R04 ghost")
 	_check(model.find_children("*", "CollisionObject3D", true, false).is_empty()
 		and model.find_children("*", "Light3D", true, false).is_empty(), "Ghost has no collision bodies or headlights")
 	var shadow_free := true
@@ -181,9 +181,9 @@ func _check_replay_and_improve() -> void:
 	_check(game.phase == Rally.Phase.FINISHED and game.ghost.best_replay_time() < previous_best
 		and is_equal_approx(game.best_time, LEGACY_BEST) and not game.new_record,
 		"A faster complete run improves the replay and preserves the historic best")
-	_check(game.has_split_delta and game.last_split_delta < 0.0 and game.ghost.best_vehicle == Rally.Car.Vehicle.NORTHLINE,
+	_check(game.has_split_delta and game.last_split_delta < 0.0 and game.ghost.best_vehicle == Rally.Car.Vehicle.COUPE,
 		"Finish compares against the previous ghost and records the faster car")
-	_check(game.ghost._model is not DeltaModel, "New replay uses the Northline model")
+	_check(game.ghost._model is not ImportedModel, "New replay uses the Northline model")
 
 
 func _check_slower_result() -> void:

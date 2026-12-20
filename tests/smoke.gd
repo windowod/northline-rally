@@ -3,7 +3,7 @@ extends SceneTree
 const Rally := preload("res://scripts/rally.gd")
 const MAIN := preload("res://main.tscn")
 const FULL_HD := Vector2i(1920, 1080)
-const DeltaModel := preload("res://scripts/rally_delta_model.gd")
+const ImportedModel := preload("res://scripts/rally_imported_model.gd")
 
 var game: Rally
 var failures := 0
@@ -69,11 +69,11 @@ func _run() -> void:
 
 func _check_title_and_vehicle_selection() -> void:
 	_check(game.phase == Rally.Phase.MENU, "Starts at the title screen")
-	var delta := game.car._model as DeltaModel
-	_check(game.car.vehicle == Rally.Car.Vehicle.DELTA and delta != null and delta._delta != null,
-		"The imported Lancia Delta is the default car")
-	_check(delta != null and delta._wheel_spin.size() == 4 and delta._front_steering.size() == 2,
-		"Lancia has four animated wheel pivots and two steering pivots")
+	var r04 := game.car._model as ImportedModel
+	_check(game.car.vehicle == Rally.Car.Vehicle.R04 and r04 != null and r04._asset != null,
+		"The imported R04 is the default car")
+	_check(r04 != null and r04._wheel_spin.size() == 4 and r04._front_steering.size() == 2,
+		"R04 has four animated wheel pivots and two steering pivots")
 	_check(not game.car.headlights_on, "Headlights start switched off")
 	_check(game.stage.length > 1200.0 and game.gates.size() == 5, "Route and gates load")
 	_check_environment()
@@ -87,7 +87,7 @@ func _check_title_and_vehicle_selection() -> void:
 	await _capture("menu")
 	_key(KEY_V)
 	await _process_update()
-	_check(game.phase == Rally.Phase.GARAGE and game.car.vehicle == Rally.Car.Vehicle.DELTA
+	_check(game.phase == Rally.Phase.GARAGE and game.car.vehicle == Rally.Car.Vehicle.R04
 		and game.hud.showroom.preview_vehicle == game.car.vehicle, "V opens a separate vehicle showroom on the current car")
 	await _capture("garage")
 	for index in Rally.Car.Catalog.SPECS.size():
@@ -95,28 +95,28 @@ func _check_title_and_vehicle_selection() -> void:
 		_key(KEY_RIGHT)
 		await _process_update()
 		_check(game.garage_vehicle == expected and game.hud.showroom.preview_vehicle == expected
-			and game.hud.showroom.preview_model._wheel_spin.size() == 4 and game.car.vehicle == Rally.Car.Vehicle.DELTA,
+			and game.hud.showroom.preview_model._wheel_spin.size() == 4 and game.car.vehicle == Rally.Car.Vehicle.R04,
 			"Garage loads a separate 3D preview of catalog entry %d" % expected)
 	_key(KEY_RIGHT)
 	_key(KEY_ENTER)
 	await _process_update()
-	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.COUPE
 		and game.car.get_child_count() == 2 and game.hud.vehicle_name == game.car.spec.display_name
 		and game.hud.showroom.preview_model == null, "Confirm applies Northline and unloads the showroom")
 	_key(KEY_V)
 	await _process_update()
 	_joy_button(JOY_BUTTON_DPAD_LEFT)
 	await _process_update()
-	_check(game.garage_vehicle == Rally.Car.Vehicle.DELTA, "Controller D-pad browses back to Delta")
+	_check(game.garage_vehicle == Rally.Car.Vehicle.R04, "Controller D-pad browses back to R04")
 	_joy_button(JOY_BUTTON_B)
 	await _process_update()
-	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE, "Controller cancel preserves the previous car")
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.COUPE, "Controller cancel preserves the previous car")
 	_key(KEY_V)
 	await _process_update()
 	_joy_button(JOY_BUTTON_DPAD_LEFT)
 	_joy_button(JOY_BUTTON_A)
 	await _process_update()
-	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.DELTA, "Controller confirms and restores the Lancia")
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.R04, "Controller confirms and restores the R04")
 
 
 func _check_countdown() -> void:
@@ -165,7 +165,7 @@ func _check_transmission() -> void:
 	var speed_at_brake := game.car.speed_kph
 	_check(speed_at_brake > 60.0 and game.car.gear >= 2, "Car accelerates and upshifts")
 	_check(not game.car._model._wheel_spin.is_empty() and absf(game.car._model._wheel_spin[0].rotation.x) > 0.01,
-		"The Lancia wheels spin while driving")
+		"The R04 wheels spin while driving")
 	_movement(0.0, 1.0, 0.0)
 	await _frames(225)
 	_check(game.car.gear == -1 and game.car.speed_kph > 2.0, "Service brake stops the car and engages reverse")
@@ -212,7 +212,7 @@ func _check_handbrake_slide() -> void:
 	_movement(0.0, 0.0, 0.0)
 	_check(game.car.slip_amount > 0.1, "Handbrake and steering produce a slide")
 	_check(not game.car._model._front_steering.is_empty() and absf(game.car._model._front_steering[0].rotation.y) > 0.01,
-		"The Lancia front wheels turn while steering")
+		"The R04 front wheels turn while steering")
 
 
 func _check_full_stage_drive() -> void:
@@ -251,11 +251,11 @@ func _check_record_and_return_to_menu(has_window: bool) -> void:
 		await _process_update()
 		_click(game.hud.buttons[&"garage_car_1"].get_global_rect().get_center())
 		await _process_update()
-		_check(game.garage_vehicle == Rally.Car.Vehicle.NORTHLINE and game.car.vehicle == Rally.Car.Vehicle.DELTA,
+		_check(game.garage_vehicle == Rally.Car.Vehicle.COUPE and game.car.vehicle == Rally.Car.Vehicle.R04,
 			"Clicking a garage row previews the car without applying it")
 		_click(game.hud.buttons[&"garage_confirm"].get_global_rect().get_center())
 		await _process_update()
-		_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE, "Mouse confirms the selected car")
+		_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.COUPE, "Mouse confirms the selected car")
 		var start_button: Button = game.hud.buttons[&"primary"]
 		_click(start_button.get_global_rect().get_center())
 		await _frames(3)

@@ -1,31 +1,31 @@
 extends "res://scripts/rally_car_model.gd"
 
-const DELTA_ASSET := preload("res://assets/vehicles/lancia_delta/lancia_delta.glb")
-const SurfaceShader := preload("res://shaders/rally_delta_surface.gdshader")
-const LensShader := preload("res://shaders/rally_delta_lens.gdshader")
-const TireShader := preload("res://shaders/rally_delta_tire.gdshader")
-const GravelDust := preload("res://assets/vehicles/lancia_delta/gravel_dust.png")
-const LensPrisms := preload("res://assets/vehicles/lancia_delta/lens_prisms.png")
+const R04_ASSET := preload("res://assets/vehicles/northline_r04/northline_r04.glb")
+const SurfaceShader := preload("res://shaders/rally_vehicle_surface.gdshader")
+const LensShader := preload("res://shaders/rally_vehicle_lens.gdshader")
+const TireShader := preload("res://shaders/rally_vehicle_tire.gdshader")
+const GravelDust := preload("res://assets/vehicles/northline_r04/gravel_dust.png")
+const LensPrisms := preload("res://assets/vehicles/northline_r04/lens_prisms.png")
 const WHEEL_NAMES: Array[StringName] = [&"WheelFrontLeft", &"WheelFrontRight", &"WheelRearLeft", &"WheelRearRight"]
 const HEADLIGHT_NAMES: Array[StringName] = [&"HeadlightLeft", &"HeadlightRight"]
 const VISUAL_RIDE_OFFSET := -0.015
 const REFLECTION_REFRESH_DISTANCE := 28.0
 
-var _delta: Node3D
-var _delta_wheel_radius := WHEEL_RADIUS
+var _asset: Node3D
+var _asset_wheel_radius := WHEEL_RADIUS
 var _reflection_probe: ReflectionProbe
 var _detail_materials: Dictionary[String, Material] = {}
 
 
 func _ready() -> void:
-	_delta = _asset_scene().instantiate()
+	_asset = _asset_scene().instantiate()
 	super._ready()
 	if get_parent() is PhysicsBody3D:
 		_build_reflections()
 
 
 func _asset_scene() -> PackedScene:
-	return DELTA_ASSET
+	return R04_ASSET
 
 
 func _build_reflections() -> void:
@@ -53,9 +53,9 @@ func _process(_delta_time: float) -> void:
 
 
 func _build_body() -> void:
-	_delta.position.y += VISUAL_RIDE_OFFSET
-	_shell.add_child(_delta)
-	var meshes := _delta.find_children("*", "MeshInstance3D", true, false)
+	_asset.position.y += VISUAL_RIDE_OFFSET
+	_shell.add_child(_asset)
+	var meshes := _asset.find_children("*", "MeshInstance3D", true, false)
 	for child in meshes:
 		var geometry := child as MeshInstance3D
 		geometry.layers = CAR_RENDER_LAYER
@@ -69,8 +69,8 @@ func _build_body() -> void:
 			if not _detail_materials.has(material_name):
 				_detail_materials[material_name] = _detail_material(source)
 			geometry.set_surface_override_material(index, _detail_materials[material_name])
-	_headlight_lens = _detail_materials.get("DeltaHeadlights")
-	_brake = _detail_materials.get("DeltaTaillights")
+	_headlight_lens = _detail_materials.get("VehicleHeadlights")
+	_brake = _detail_materials.get("VehicleTaillights")
 	assert(_headlight_lens != null and _brake != null, "Vehicle asset is missing its lamp materials")
 
 
@@ -91,7 +91,7 @@ func _build_wheels() -> void:
 		if index < 2:
 			_front_steering.append(steering)
 	if not _wheel_spin.is_empty():
-		_delta_wheel_radius = maxf(0.1, radius_sum / _wheel_spin.size())
+		_asset_wheel_radius = maxf(0.1, radius_sum / _wheel_spin.size())
 
 
 func _build_headlights() -> void:
@@ -110,7 +110,7 @@ func _build_headlights() -> void:
 
 
 func _asset_node(node_name: StringName) -> Node3D:
-	var required := _delta.find_child(node_name, true, false) as Node3D
+	var required := _asset.find_child(node_name, true, false) as Node3D
 	if required == null:
 		push_error("Vehicle asset is missing node " + node_name)
 	return required
@@ -124,35 +124,35 @@ func update_motion(
 	cornering: float,
 	braking: bool
 ) -> void:
-	var spin_speed := forward_speed * WHEEL_RADIUS / _delta_wheel_radius
+	var spin_speed := forward_speed * WHEEL_RADIUS / _asset_wheel_radius
 	super.update_motion(delta, spin_speed, steering_angle, acceleration, cornering, braking)
 
 
 func _detail_material(source: StandardMaterial3D) -> Material:
 	match source.resource_name:
-		"DeltaPaint":
+		"VehiclePaint":
 			var paint := _surface_material(Color("#e4e2d9"), 0.16, 0.34, 0.75, 0.86)
 			paint.set_shader_parameter("textured_paint", true)
 			paint.set_shader_parameter("paint_map", source.albedo_texture)
 			return paint
-		"DeltaTrim":
+		"VehicleTrim":
 			return _surface_material(Color("#24292b"), 0.0, 0.73, 0.0, 0.52)
-		"DeltaWheelAlloy":
+		"VehicleWheelAlloy":
 			var alloy := _surface_material(Color("#b2afa5"), 0.72, 0.42, 0.15, 0.48)
 			alloy.set_shader_parameter("wheel_surface", true)
 			return alloy
-		"DeltaTire":
+		"VehicleTire":
 			var tire := ShaderMaterial.new()
 			tire.shader = TireShader
 			tire.set_shader_parameter("gravel_dust", GravelDust)
 			return tire
-		"DeltaHeadlights":
+		"VehicleHeadlights":
 			return _lens_material(0, 0.0)
-		"DeltaTaillights":
+		"VehicleTaillights":
 			return _lens_material(1, 0.32)
-		"DeltaIndicators":
+		"VehicleIndicators":
 			return _lens_material(2, 0.0)
-		"DeltaGlass":
+		"VehicleGlass":
 			var glass := source.duplicate() as StandardMaterial3D
 			glass.albedo_color = Color(0.16, 0.23, 0.28, 0.58)
 			glass.metallic = 0.02
@@ -161,7 +161,7 @@ func _detail_material(source: StandardMaterial3D) -> Material:
 			glass.clearcoat = 0.65
 			glass.clearcoat_roughness = 0.14
 			return glass
-		"DeltaChrome":
+		"VehicleChrome":
 			var chrome := source.duplicate() as StandardMaterial3D
 			chrome.albedo_color = Color("#aeb4b7")
 			chrome.metallic = 0.88

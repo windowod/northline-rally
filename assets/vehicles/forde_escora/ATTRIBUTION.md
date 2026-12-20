@@ -1,0 +1,5 @@
+# Escora RS
+
+The original Ford Escort RS Cosworth body, wing and wheel meshes were created by **whega** and released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on [Thingiverse](https://www.thingiverse.com/thing:4958147) on 7 September 2021. The downloaded archive contains its license and STL files. The model geometry is adapted into `forde_escora.glb`.
+
+Northline Rally converted the original meshes to meters and game axes, reconstructed four individually animated axle pivots and light markers, smoothed panel normals across shallow edges, added custom material coordinates, a fictional number 05 livery, window and lamp optics, gravel-weathered paint, and working headlights and brake lights. The original printable geometry was retained for the exterior, with the manufacturer's name and original branding absent from the game's presentation. The adapted mesh is also CC BY 4.0; its custom paint and material maps were authored for Northline Rally. A modeled rally cabin with racing seats, safety cage, dashboard and steering wheel is visible through the new transparent glazing.

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/rally_classic_model.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 5
+display_name = "ESCORA RS"
+model_script = ExtResource("2")
+model_credit = "WHEGA · CC BY 4.0"
+mass_kg = 1240.0
+wheelbase = 2.55
+track_front = 1.47
+track_rear = 1.487
+wheel_radius = 0.314
+body_length = 4.21
+body_width = 1.735
+center_of_mass_height = 0.51
+front_weight_fraction = 0.55
+inertia_kg_m2 = Vector3(1450, 1610, 425)
+front_spring_rate = 28500.0
+rear_spring_rate = 28700.0
+front_damping = 3620.0
+rear_damping = 3500.0
+bump_travel = 0.17
+droop_travel = 0.19
+anti_roll_rate = 12000.0
+wheel_inertia = 1.38
+max_steering_angle = 0.57
+steering_response = 9.2
+high_speed_steering_angle = 0.094
+front_cornering_stiffness = 9.5
+rear_cornering_stiffness = 8.5
+surface_grip = Vector4(0.93, 0.55, 0.44, 1.21)
+rolling_resistance = Vector4(0.036, 0.084, 0.129, 0.016)
+drag_area = 0.90
+front_torque_fraction = 0.45
+rear_torque_bias = 2.9
+drivetrain_efficiency = 0.86
+forward_ratios = PackedFloat32Array(2.071, 1.529, 1.200, 0.955, 0.792, 0.654, 0.536)
+reverse_ratio = 2.143
+final_drive = 6.6
+idle_rpm = 950.0
+redline_rpm = 7350.0
+upshift_rpm = 6850.0
+downshift_rpm = 3850.0
+launch_rpm = 3400.0
+shift_duration = 0.145
+torque_curve = PackedVector2Array(950, 105, 2000, 185, 3000, 335, 4200, 450, 4800, 430, 5700, 389, 6500, 328, 7350, 260)
+turbo_response = 5.5
+brake_torque = 5750.0
+front_brake_fraction = 0.62
+handbrake_torque = 4200.0
+abs_enabled = true
+reverse_speed_limit = 8.0

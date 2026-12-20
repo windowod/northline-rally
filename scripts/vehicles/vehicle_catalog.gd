@@ -5,6 +5,8 @@ const Spec := preload("res://scripts/vehicles/vehicle_spec.gd")
 const SPECS := [
 	preload("res://assets/vehicles/specs/lancia_delta.tres"),
 	preload("res://assets/vehicles/specs/northline_coupe.tres"),
+	preload("res://assets/vehicles/specs/mitsubara_lancerra.tres"),
+	preload("res://assets/vehicles/specs/forde_escora.tres"),
 ]
 
 

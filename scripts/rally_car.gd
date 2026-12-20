@@ -7,9 +7,8 @@ const GRAVITY := 9.81
 const REVERSE_DELAY := 0.22
 const TAU_OVER_60 := TAU / 60.0
 
-# These two legacy IDs are also used by saved ghosts. The catalog can contain
-# further IDs without requiring changes to the car controller or replay logic.
-enum Vehicle { DELTA, NORTHLINE }
+# Existing IDs are persisted by saved ghosts. Leave gaps for other period cars.
+enum Vehicle { DELTA = 0, NORTHLINE = 1, LANCERRA = 3, ESCORA = 5 }
 
 class Wheel:
 	var position := Vector3.ZERO
@@ -112,6 +111,7 @@ func _apply_spec(configuration: Spec) -> void:
 	if is_instance_valid(_model):
 		_model.free()
 	_model = spec.model_script.new()
+	_model.configure_spec(spec)
 	add_child(_model)
 	_model.configure_wheel_geometry(spec)
 	_model.reset_pose()

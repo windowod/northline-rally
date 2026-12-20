@@ -54,13 +54,21 @@ var gravel := AudioStreamPlayer.new()
 var signal_player := AudioStreamPlayer.new()
 var codriver_player := AudioStreamPlayer.new()
 var menu_player := AudioStreamPlayer.new()
+var ui_player := AudioStreamPlayer.new()
 var ready_sound: AudioStreamWAV
 var go_sound: AudioStreamWAV
+var checkpoint_sound: AudioStreamWAV
+var low_time_sound: AudioStreamWAV
+var expired_sound: AudioStreamWAV
+var move_sound: AudioStreamWAV
+var confirm_sound: AudioStreamWAV
+var record_sound: AudioStreamWAV
 var muted := false:
 	set(value):
 		muted = value
 		if muted:
 			stop_note()
+			ui_player.stop()
 		_sync_menu_music()
 var codriver_language := "en":
 	set(value):
@@ -74,7 +82,7 @@ var _exit_drained := false
 
 
 func _ready() -> void:
-	for player in [motor, gravel, signal_player, codriver_player, menu_player]:
+	for player in [motor, gravel, signal_player, codriver_player, menu_player, ui_player]:
 		# Stop before Godot pauses the player during its exit-tree notification.
 		player.tree_exiting.connect(player.stop)
 		add_child(player)
@@ -90,6 +98,13 @@ func _ready() -> void:
 	signal_player.volume_db = -14.0
 	ready_sound = _make_signal(526.0, 0.105)
 	go_sound = _make_signal(788.0, 0.21)
+	checkpoint_sound = _make_chime([660.0, 880.0, 1175.0], 0.10)
+	low_time_sound = _make_chime([440.0, 330.0], 0.14)
+	expired_sound = _make_chime([392.0, 262.0], 0.18)
+	ui_player.volume_db = -16.0
+	move_sound = _make_signal(490.0, 0.065)
+	confirm_sound = _make_chime([587.0, 784.0], 0.075)
+	record_sound = _make_chime([523.0, 659.0, 784.0, 1047.0], 0.115)
 	_sync_menu_music()
 
 
@@ -127,6 +142,42 @@ func count(start: bool) -> void:
 		return
 	signal_player.stream = go_sound if start else ready_sound
 	signal_player.play()
+
+
+func checkpoint() -> void:
+	_play_signal(checkpoint_sound)
+
+
+func low_time() -> void:
+	_play_signal(low_time_sound)
+
+
+func time_expired() -> void:
+	_play_signal(expired_sound)
+
+
+func _play_signal(clip: AudioStreamWAV) -> void:
+	if _exit_started or muted or clip == null:
+		return
+	signal_player.stream = clip
+	signal_player.play()
+
+
+func play_ui_cue(kind: String) -> void:
+	if _exit_started or muted:
+		return
+	var clip: AudioStreamWAV
+	match kind:
+		"move":
+			clip = move_sound
+		"confirm":
+			clip = confirm_sound
+		"record":
+			clip = record_sound
+	if clip == null:
+		return
+	ui_player.stream = clip
+	ui_player.play()
 
 
 func set_menu_active(active: bool) -> void:
@@ -199,6 +250,7 @@ func drain_before_exit() -> void:
 	motor.stop()
 	gravel.stop()
 	signal_player.stop()
+	ui_player.stop()
 	menu_player.stop()
 	stop_note()
 	if DisplayServer.get_name() != "headless":
@@ -257,6 +309,13 @@ func _make_signal(frequency: float, duration: float) -> AudioStreamWAV:
 		var envelope := minf(1.0, minf(time / 0.006, (duration - time) / 0.04))
 		var phase := TAU * frequency * time
 		_write_sample(data, i, (sin(phase) * 0.58 + sin(phase * 2.0) * 0.09) * envelope)
+	return _wave(data, false)
+
+
+func _make_chime(frequencies: Array[float], duration: float) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	for frequency in frequencies:
+		data.append_array(_make_signal(frequency, duration).data)
 	return _wave(data, false)
 
 

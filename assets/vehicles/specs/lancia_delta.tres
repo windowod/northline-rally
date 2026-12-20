@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = 0
-display_name = "LANCIA DELTA HF INTEGRALE EVO 2"
+display_name = "DELTRA HF"
 model_script = ExtResource("2")
 model_credit = "TARANTULA · CC BY 4.0"
 mass_kg = 1340.0

@@ -87,15 +87,36 @@ func _check_title_and_vehicle_selection() -> void:
 	await _capture("menu")
 	_key(KEY_V)
 	await _process_update()
-	_check(game.car.vehicle == Rally.Car.Vehicle.NORTHLINE and game.car.get_child_count() == 2
-		and game.hud.vehicle_name == game.car.spec.display_name, "V selects Northline and keeps one active visual")
-	for index in range(1, Rally.Car.Catalog.SPECS.size()):
-		var expected := Rally.Car.Catalog.next_vehicle(game.car.vehicle)
-		_key(KEY_V)
+	_check(game.phase == Rally.Phase.GARAGE and game.car.vehicle == Rally.Car.Vehicle.DELTA
+		and game.hud.showroom.preview_vehicle == game.car.vehicle, "V opens a separate vehicle showroom on the current car")
+	await _capture("garage")
+	for index in Rally.Car.Catalog.SPECS.size():
+		var expected := Rally.Car.Catalog.next_vehicle(game.garage_vehicle)
+		_key(KEY_RIGHT)
 		await _process_update()
-		_check(game.car.vehicle == expected and game.car.get_child_count() == 2
-			and game.hud.vehicle_name == game.car.spec.display_name, "Vehicle selector loads catalog entry %d" % expected)
-	_check(game.car.vehicle == Rally.Car.Vehicle.DELTA, "V switches back to the imported Lancia")
+		_check(game.garage_vehicle == expected and game.hud.showroom.preview_vehicle == expected
+			and game.hud.showroom.preview_model._wheel_spin.size() == 4 and game.car.vehicle == Rally.Car.Vehicle.DELTA,
+			"Garage loads a separate 3D preview of catalog entry %d" % expected)
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _process_update()
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE
+		and game.car.get_child_count() == 2 and game.hud.vehicle_name == game.car.spec.display_name
+		and game.hud.showroom.preview_model == null, "Confirm applies Northline and unloads the showroom")
+	_key(KEY_V)
+	await _process_update()
+	_joy_button(JOY_BUTTON_DPAD_LEFT)
+	await _process_update()
+	_check(game.garage_vehicle == Rally.Car.Vehicle.DELTA, "Controller D-pad browses back to Delta")
+	_joy_button(JOY_BUTTON_B)
+	await _process_update()
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE, "Controller cancel preserves the previous car")
+	_key(KEY_V)
+	await _process_update()
+	_joy_button(JOY_BUTTON_DPAD_LEFT)
+	_joy_button(JOY_BUTTON_A)
+	await _process_update()
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.DELTA, "Controller confirms and restores the Lancia")
 
 
 func _check_countdown() -> void:
@@ -228,10 +249,13 @@ func _check_record_and_return_to_menu(has_window: bool) -> void:
 		var vehicle_button: Button = game.hud.buttons[&"vehicle"]
 		_click(vehicle_button.get_global_rect().get_center())
 		await _process_update()
-		_check(game.car.vehicle == Rally.Car.Vehicle.NORTHLINE, "The vehicle selector accepts mouse input")
-		for index in range(1, Rally.Car.Catalog.SPECS.size()):
-			_click(vehicle_button.get_global_rect().get_center())
-			await _process_update()
+		_click(game.hud.buttons[&"garage_car_1"].get_global_rect().get_center())
+		await _process_update()
+		_check(game.garage_vehicle == Rally.Car.Vehicle.NORTHLINE and game.car.vehicle == Rally.Car.Vehicle.DELTA,
+			"Clicking a garage row previews the car without applying it")
+		_click(game.hud.buttons[&"garage_confirm"].get_global_rect().get_center())
+		await _process_update()
+		_check(game.phase == Rally.Phase.MENU and game.car.vehicle == Rally.Car.Vehicle.NORTHLINE, "Mouse confirms the selected car")
 		var start_button: Button = game.hud.buttons[&"primary"]
 		_click(start_button.get_global_rect().get_center())
 		await _frames(3)
@@ -393,6 +417,14 @@ func _key(code: Key) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
 		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+func _joy_button(code: JoyButton) -> void:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
 		event.pressed = pressed
 		Input.parse_input_event(event)
 

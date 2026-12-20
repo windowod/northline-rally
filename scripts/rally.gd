@@ -5,12 +5,15 @@ const Car := preload("res://scripts/rally_car.gd")
 const HUD := preload("res://scripts/rally_hud.gd")
 const Sound := preload("res://scripts/rally_sound.gd")
 const Ghost := preload("res://scripts/rally_ghost.gd")
+const ArcadeRecords := preload("res://scripts/rally_arcade_records.gd")
+const TimeRecords := preload("res://scripts/rally_time_records.gd")
 const Haptics := preload("res://scripts/rally_haptics.gd")
 const SKY_PANORAMA := preload("res://assets/high-pass-sky.hdr")
 const Phase := HUD.Phase
 
 const SPAWN_DISTANCE := 4.0
 const FINISH_OFFSET := 12.0
+const GATE_FRACTIONS := [0.22, 0.45, 0.68, 0.86, 1.0]
 const COUNTDOWN_SECONDS := 3.0
 const COUNTDOWN_EPSILON := 0.0001
 const RECOVERY_PENALTY := 3.0
@@ -23,6 +26,15 @@ const PACE_VOICE_PAUSE := 0.45
 const PACE_VOICE_MIN_DISTANCE := 10.0
 const PACE_VOICE_DISTANCE_RESERVE := 3.0
 const STAGE_BUILD_BUDGET_USEC := 3500
+const ARCADE_INITIAL_TIME := 60.0
+const ARCADE_CHECKPOINT_BONUSES := [
+	[10.0, 10.0, 10.0, 10.0],
+	[30.0, 30.0, 30.0, 30.0],
+	[40.0, 40.0, 40.0, 35.0],
+	[40.0, 40.0, 40.0, 25.0],
+	[35.0, 35.0, 35.0, 35.0],
+]
+const ARCADE_RECORDS_PATH := "user://arcade-records.cfg"
 const RECORD_PATH := "user://high-pass.cfg"
 const SETTINGS_PATH := "user://settings.cfg"
 const BASE_RESOLUTIONS: Array[Vector2i] = [
@@ -92,20 +104,50 @@ var _stage_cache: Array[Stage] = []
 var _stage_ready := PackedByteArray()
 var _building_stage_index := -1
 var _stage_worker := Thread.new()
+var _start_when_ready := false
+var _selected_vehicle := Car.Vehicle.DELTA
+var _stage_summaries: Array[Dictionary] = []
+var _record_config := ConfigFile.new()
 var car: Car
 var hud: HUD
 var sound: Sound
 var ghost: Ghost
 var camera: Camera3D
 var phase := Phase.MENU
+var garage_vehicle := 0
 var resume_phase := Phase.RACING
+var settings_return_phase := Phase.MENU
 var countdown := COUNTDOWN_SECONDS
 var elapsed := 0.0
 var penalty := 0.0
 var best_time := 0.0
 var new_record := false
+var time_rank := -1
+var previous_best := 0.0
+var comparison_time := 0.0
+var comparison_splits := PackedFloat32Array()
+var run_splits := PackedFloat32Array()
+var checkpoint_bonus := 0
+var full_hud := true
 var record_path := RECORD_PATH
 var settings_path := SETTINGS_PATH
+var player_name := ""
+var arcade_records_path := ARCADE_RECORDS_PATH
+var arcade_records: ArcadeRecords
+var arcade_mode := false
+var arcade_remaining := ARCADE_INITIAL_TIME
+var arcade_distance := 0.0
+var arcade_finished := false
+var arcade_result: Dictionary = {}
+var previous_arcade_result: Dictionary = {}
+var arcade_rank := -1
+var records_stage_index := 0
+var records_arcade := false
+var _arcade_name := ""
+var _arcade_car := ""
+var _arcade_date := ""
+var _arcade_last_position := Vector3.ZERO
+var _arcade_low_time := false
 var interface_language := "en"
 var codriver_language := "en"
 var input_mode := "keyboard"
@@ -147,6 +189,9 @@ func _ready() -> void:
 	# Alternate record paths are used by isolated sessions and tests.
 	if settings_path == SETTINGS_PATH and record_path != RECORD_PATH:
 		settings_path = record_path + ".settings.cfg"
+	if arcade_records_path == ARCADE_RECORDS_PATH and record_path != RECORD_PATH:
+		arcade_records_path = record_path + ".arcade.cfg"
+	arcade_records = ArcadeRecords.new(arcade_records_path)
 	_prepare_resolutions()
 	_load_settings()
 	_register_input()
@@ -163,6 +208,7 @@ func _ready() -> void:
 	_initialize_stages()
 	_build_stage()
 	car = Car.new()
+	car.vehicle = _selected_vehicle
 	car.name = "RallyCar"
 	add_child(car)
 	car.drive_enabled = false
@@ -188,6 +234,8 @@ func _ready() -> void:
 	hud = HUD.new()
 	canvas.add_child(hud)
 	hud.command.connect(_command)
+	hud.player_name_changed.connect(_set_player_name)
+	hud.ui_cue.connect(sound.play_ui_cue)
 	hud.set_route(stage.points, stage.length)
 	hud.set_vehicle(car.spec.display_name, car.spec.model_credit)
 	_update_hud()
@@ -212,17 +260,17 @@ func _build_stage() -> void:
 	add_child(stage)
 	_stage_ready[stage_index] = 1
 	finish_distance = stage.length - FINISH_OFFSET
-	gates.clear()
-	for fraction in [0.22, 0.45, 0.68, 0.86, 1.0]:
-		gates.append(finish_distance * float(fraction))
+	gates = _gate_distances(stage.length)
 	pace_notes.clear()
 	_build_notes()
 
 
 func _select_stage(index: int) -> void:
-	if phase != Phase.MENU or _requested_stage_index == index:
+	if index < 0 or index >= _stage_cache.size() or phase != Phase.MENU or _requested_stage_index == index:
 		return
+	_start_when_ready = false
 	_requested_stage_index = index
+	_save_settings()
 	if _stage_ready[index] != 0 and stage_index != index:
 		_activate_stage(index)
 	else:
@@ -231,22 +279,33 @@ func _select_stage(index: int) -> void:
 		_update_hud()
 
 
+func _gate_distances(route_length: float) -> PackedFloat32Array:
+	var distances := PackedFloat32Array()
+	for fraction in GATE_FRACTIONS:
+		distances.append((route_length - FINISH_OFFSET) * float(fraction))
+	return distances
+
+
 func _activate_stage(index: int) -> void:
 	stage_index = index
 	sound.stop_note()
 	_build_stage()
 	_reset_run_state()
 	_place_car(SPAWN_DISTANCE)
-	_load_record()
+	_load_record(false)
 	ghost.begin_run(car)
 	hud.set_route(stage.points, stage.length)
 	_update_hud()
 
 
 func _update_stage_cache() -> void:
-	var in_menu := phase == Phase.MENU or phase == Phase.SETTINGS
+	var in_menu := phase in [Phase.MENU, Phase.SETTINGS, Phase.RECORDS, Phase.GARAGE]
 	if phase == Phase.MENU and _requested_stage_index != stage_index and _stage_ready[_requested_stage_index] != 0:
 		_activate_stage(_requested_stage_index)
+	if phase == Phase.MENU and _start_when_ready and _requested_stage_index == stage_index:
+		_start_when_ready = false
+		_start()
+		return
 	if _building_stage_index >= 0:
 		if _stage_worker.is_alive():
 			return
@@ -318,14 +377,21 @@ func _register_input() -> void:
 
 func _input(event: InputEvent) -> void:
 	_haptics.handle_input(event)
+	if phase == Phase.GARAGE:
+		if hud.handle_garage_input(event):
+			get_viewport().set_input_as_handled()
+		return
 	if phase == Phase.SETTINGS:
-		if event.is_action_pressed(&"stage_mute"):
+		if hud.is_editing_player_name():
+			if hud.handle_settings_input(event):
+				get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(&"stage_mute"):
 			_command(&"mute")
 			get_viewport().set_input_as_handled()
 		elif hud.handle_settings_input(event):
 			get_viewport().set_input_as_handled()
 		return
-	if phase in [Phase.MENU, Phase.PAUSED, Phase.FINISHED] and hud.handle_menu_input(event):
+	if phase in [Phase.MENU, Phase.PAUSED, Phase.FINISHED, Phase.RECORDS] and hud.handle_menu_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if input_mode != "gamepad" and phase in [Phase.RACING, Phase.COUNTDOWN] and event is InputEventJoypadButton:
@@ -341,20 +407,69 @@ func _input(event: InputEvent) -> void:
 func _command(command: StringName) -> void:
 	if quit_requested:
 		return
+	if phase == Phase.GARAGE:
+		_garage_command(command)
+		return
+	var action := String(command)
+	if action.begins_with("stage_") and action.trim_prefix("stage_").is_valid_int():
+		var index := action.trim_prefix("stage_").to_int()
+		if index >= 0 and index < _stage_cache.size():
+			if phase == Phase.RECORDS:
+				records_stage_index = index
+				_update_hud()
+			else:
+				_select_stage(index)
+		return
 	match command:
 		&"settings":
-			if phase == Phase.MENU:
+			if phase in [Phase.MENU, Phase.PAUSED]:
+				settings_return_phase = phase
 				phase = Phase.SETTINGS
 				_update_hud()
+		&"records":
+			if phase == Phase.MENU:
+				records_stage_index = _requested_stage_index
+				records_arcade = arcade_mode
+				_refresh_arcade_summaries()
+				phase = Phase.RECORDS
+				_update_hud()
+		&"records_time", &"records_arcade":
+			if phase == Phase.RECORDS:
+				records_arcade = command == &"records_arcade"
+				_update_hud()
+		&"records_start":
+			if phase == Phase.RECORDS:
+				arcade_mode = records_arcade
+				_start_selected_stage(records_stage_index)
+		&"next_stage":
+			if phase == Phase.FINISHED and stage_index + 1 < _stage_cache.size():
+				_start_selected_stage(stage_index + 1)
 		&"back":
-			if phase == Phase.SETTINGS:
+			if phase == Phase.SETTINGS and settings_return_phase == Phase.PAUSED:
+				phase = Phase.PAUSED
+				_update_hud()
+			elif phase in [Phase.SETTINGS, Phase.RECORDS]:
 				_go_to_menu()
+		&"arcade":
+			if phase == Phase.MENU and _requested_stage_index == stage_index:
+				arcade_mode = true
+				_save_settings()
+				_start()
+		&"mode_time", &"mode_arcade":
+			if phase == Phase.MENU:
+				arcade_mode = command == &"mode_arcade"
+				_save_settings()
+				_update_hud()
 		&"interface_en", &"interface_ru", &"codriver_en", &"codriver_ru":
 			if phase == Phase.SETTINGS:
 				_change_language(command)
 		&"stage_prev", &"stage_next":
 			var step := 1 if command == &"stage_next" else -1
-			_select_stage(posmod(_requested_stage_index + step, Stage.STAGE_IDS.size()))
+			if phase == Phase.RECORDS:
+				records_stage_index = posmod(records_stage_index + step, Stage.STAGE_IDS.size())
+				_update_hud()
+			else:
+				_select_stage(posmod(_requested_stage_index + step, Stage.STAGE_IDS.size()))
 		&"screen_fullscreen", &"screen_windowed", &"resolution_prev", &"resolution_next":
 			if phase == Phase.SETTINGS:
 				_change_display_settings(command)
@@ -371,11 +486,19 @@ func _command(command: StringName) -> void:
 				_haptics.stop()
 				_update_hud()
 				_save_settings()
+		&"hud_full", &"hud_minimal":
+			if phase == Phase.SETTINGS:
+				full_hud = command == &"hud_full"
+				_update_hud()
+				_save_settings()
 		&"primary":
 			match phase:
 				Phase.MENU:
 					if _requested_stage_index == stage_index:
 						_start()
+				Phase.RECORDS:
+					arcade_mode = records_arcade
+					_start_selected_stage(records_stage_index)
 				Phase.FINISHED:
 					_start()
 				Phase.PAUSED:
@@ -386,10 +509,10 @@ func _command(command: StringName) -> void:
 					_pause()
 				Phase.PAUSED:
 					_resume()
-				Phase.FINISHED:
+				Phase.FINISHED, Phase.RECORDS:
 					_go_to_menu()
 		&"restart":
-			if phase != Phase.MENU and phase != Phase.SETTINGS:
+			if phase not in [Phase.MENU, Phase.SETTINGS, Phase.RECORDS]:
 				_start()
 		&"recover":
 			if phase == Phase.RACING:
@@ -404,12 +527,43 @@ func _command(command: StringName) -> void:
 			car.headlights_on = not car.headlights_on
 		&"vehicle":
 			if phase == Phase.MENU:
-				var next := Car.Catalog.next_vehicle(car.vehicle)
-				car.select_vehicle(next)
-				_place_car(SPAWN_DISTANCE)
-				hud.set_vehicle(car.spec.display_name, car.spec.model_credit)
+				phase = Phase.GARAGE
+				garage_vehicle = car.vehicle
+				hud.set_garage_selection(garage_vehicle, car.vehicle)
+				_update_hud()
 		&"quit":
 			_quit_game()
+
+
+func _garage_command(action: StringName) -> void:
+	match action:
+		&"garage_confirm", &"primary":
+			car.select_vehicle(garage_vehicle)
+			_selected_vehicle = car.vehicle
+			_save_settings()
+			_place_car(SPAWN_DISTANCE)
+			hud.set_vehicle(car.spec.display_name, car.spec.model_credit)
+			phase = Phase.MENU
+			_update_hud()
+		&"back", &"pause", &"vehicle", &"menu":
+			phase = Phase.MENU
+			_update_hud()
+		&"garage_next", &"garage_prev":
+			var step := 1 if action == &"garage_next" else -1
+			var entries := Car.Catalog.SPECS
+			for index in entries.size():
+				if entries[index].id == garage_vehicle:
+					garage_vehicle = entries[posmod(index + step, entries.size())].id
+					hud.set_garage_selection(garage_vehicle, car.vehicle)
+					break
+		&"mute":
+			sound.muted = not sound.muted
+		_:
+			if String(action).begins_with("garage_car_"):
+				var id := String(action).trim_prefix("garage_car_").to_int()
+				if Car.Catalog.has_vehicle(id):
+					garage_vehicle = id
+					hud.set_garage_selection(garage_vehicle, car.vehicle)
 
 
 func _quit_game(exit_status := 0) -> void:
@@ -426,18 +580,53 @@ func _quit_game(exit_status := 0) -> void:
 
 
 func _start() -> void:
+	_start_when_ready = false
 	phase = Phase.COUNTDOWN
 	sound.set_menu_active(false)
 	_reset_run_state()
+	previous_best = 0.0 if arcade_mode else best_time
+	var summary := _stage_summaries[stage_index]
+	if arcade_mode:
+		var rows := arcade_records.results(Stage.STAGE_IDS[stage_index])
+		if not rows.is_empty():
+			previous_arcade_result = rows[0].duplicate()
+			comparison_splits = _valid_arcade_splits(previous_arcade_result)
+			if comparison_splits.size() == gates.size() and previous_arcade_result.get("finished", false):
+				comparison_time = float(previous_arcade_result.get("total_time", 0.0))
+	else:
+		comparison_time = ghost.best_replay_time()
+		comparison_splits = ghost.best_splits.duplicate()
+		# A valid result table can still provide splits if a ghost is unavailable.
+		for row in summary.time_attack_rows:
+			if not row.splits.is_empty() and (comparison_time <= 0.0 or row.time < comparison_time):
+				comparison_time = row.time
+				comparison_splits = row.splits.duplicate()
 	car.process_mode = Node.PROCESS_MODE_INHERIT
 	car.drive_enabled = false
 	dust.speed_scale = 1.0
 	for spray in water_spray:
 		spray.speed_scale = 1.0
 	_place_car(SPAWN_DISTANCE)
-	ghost.begin_run(car)
+	if arcade_mode:
+		_arcade_name = effective_player_name()
+		_arcade_car = car.spec.display_name
+		_arcade_date = Time.get_date_string_from_system()
+		ghost.hide()
+	else:
+		ghost.begin_run(car)
 	sound.stop_note()
 	sound.count(false)
+	_update_hud()
+
+
+func _start_selected_stage(index: int) -> void:
+	_go_to_menu()
+	_select_stage(index)
+	_save_settings()
+	if _requested_stage_index == stage_index:
+		_start()
+	else:
+		_start_when_ready = true
 
 
 func _reset_run_state() -> void:
@@ -445,6 +634,19 @@ func _reset_run_state() -> void:
 	elapsed = 0.0
 	penalty = 0.0
 	new_record = false
+	time_rank = -1
+	previous_best = 0.0
+	comparison_time = 0.0
+	comparison_splits.clear()
+	run_splits.clear()
+	checkpoint_bonus = 0
+	arcade_remaining = ARCADE_INITIAL_TIME
+	arcade_distance = 0.0
+	arcade_finished = false
+	arcade_result = {}
+	previous_arcade_result = {}
+	arcade_rank = -1
+	_arcade_low_time = false
 	distance_along = SPAWN_DISTANCE
 	lateral_distance = 0.0
 	recovery_distance = SPAWN_DISTANCE
@@ -486,6 +688,8 @@ func _resume() -> void:
 
 func _go_to_menu() -> void:
 	phase = Phase.MENU
+	settings_return_phase = Phase.MENU
+	_start_when_ready = false
 	sound.set_menu_active(true)
 	car.process_mode = Node.PROCESS_MODE_INHERIT
 	car.drive_enabled = false
@@ -496,6 +700,9 @@ func _go_to_menu() -> void:
 	ghost_progress_visible = false
 	sound.stop_note()
 	_place_car(SPAWN_DISTANCE)
+	var selected := _stage_cache[_requested_stage_index]
+	hud.set_route(selected.points, selected.length)
+	_update_hud()
 
 
 func _place_car(distance: float) -> void:
@@ -504,8 +711,9 @@ func _place_car(distance: float) -> void:
 	car.on_gravel = true
 	car.surface_query = stage.surface_at
 	car.reset_at(stage.sample_at(distance), forward)
-	if stage_index != 0:
+	if arcade_mode or stage_index != 0:
 		distance_along = distance
+	_arcade_last_position = car.global_position
 	car.in_water = stage.is_wet_at(car.global_position)
 	frame_forward = Vector3(forward.x, 0.0, forward.z).normalized()
 	_update_camera(1.0, true)
@@ -516,12 +724,19 @@ func _place_car(distance: float) -> void:
 
 
 func _recover() -> void:
-	ghost.capture(car, elapsed + penalty)
+	if not arcade_mode:
+		ghost.capture(car, elapsed + penalty)
 	penalty += RECOVERY_PENALTY
+	if arcade_mode:
+		arcade_remaining = maxf(0.0, arcade_remaining - RECOVERY_PENALTY)
+		if arcade_remaining <= COUNTDOWN_EPSILON:
+			_finish_arcade(false)
+			return
 	recovery_distance = stage.safe_recovery_distance(recovery_distance)
 	_place_car(recovery_distance)
-	ghost.capture(car, elapsed + penalty, true)
-	ghost.advance(elapsed + penalty, true)
+	if not arcade_mode:
+		ghost.capture(car, elapsed + penalty, true)
+		ghost.advance(elapsed + penalty, true)
 	distance_along = recovery_distance
 	lateral_distance = 0.0
 	off_route_seconds = 0.0
@@ -532,7 +747,9 @@ func _recover() -> void:
 	for index in pace_notes.size():
 		if pace_notes[index].distance - distance_along > PACE_VOICE_MIN_DISTANCE:
 			spoken_notes[index] = 0
-	_notify(_localized("RECOVERED TO ROAD  +3 S", "ВОЗВРАТ НА ТРАССУ  +3 С"), 2.5)
+	var notice := _localized("RECOVERED TO ROAD  −3 S", "ВОЗВРАТ НА ТРАССУ  −3 С") if arcade_mode \
+		else _localized("RECOVERED TO ROAD  +3 S", "ВОЗВРАТ НА ТРАССУ  +3 С")
+	_notify(notice, 2.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -541,15 +758,24 @@ func _physics_process(delta: float) -> void:
 			_tick_countdown(delta)
 		Phase.RACING:
 			elapsed += delta
-			ghost.capture(car, elapsed + penalty)
+			if not arcade_mode:
+				ghost.capture(car, elapsed + penalty)
 			go_seconds = maxf(0.0, go_seconds - delta)
 			alert_seconds = maxf(0.0, alert_seconds - delta)
-			_update_stage(delta)
+			if arcade_mode:
+				arcade_remaining = maxf(0.0, arcade_remaining - delta)
+				if arcade_remaining <= COUNTDOWN_EPSILON:
+					_finish_arcade(false)
 			if phase == Phase.RACING:
-				ghost.advance(elapsed + penalty)
-				ghost_progress_visible = ghost.visible
-				if ghost_progress_visible:
-					ghost_progress = stage.project(ghost.replay_position()).x / finish_distance
+				_update_stage(delta)
+			if phase == Phase.RACING:
+				if not arcade_mode:
+					ghost.advance(elapsed + penalty)
+					ghost_progress_visible = ghost.visible
+					if ghost_progress_visible:
+						ghost_progress = stage.project(ghost.replay_position()).x / finish_distance
+				else:
+					_update_arcade_warning()
 				_update_codriver()
 	if _haptics_allowed():
 		match phase:
@@ -580,8 +806,9 @@ func _tick_countdown(delta: float) -> void:
 	if countdown <= COUNTDOWN_EPSILON:
 		phase = Phase.RACING
 		car.drive_enabled = true
-		ghost.capture(car, 0.0)
-		ghost.advance(0.0, true)
+		if not arcade_mode:
+			ghost.capture(car, 0.0)
+			ghost.advance(0.0, true)
 		go_seconds = 0.85
 		sound.count(true)
 		if _haptics_allowed():
@@ -592,9 +819,18 @@ func _tick_countdown(delta: float) -> void:
 
 func _update_stage(delta: float) -> void:
 	var projection := stage.project(car.global_position)
+	var previous_distance := distance_along
 	# Adjacent mountain terraces may be close in world space but hundreds of
 	# metres apart along the timed route. Crossing to one cannot advance a run.
-	if stage_index != 0 and absf(projection.x - distance_along) > 35.0:
+	var invalid_projection := stage_index != 0 and absf(projection.x - distance_along) > 35.0
+	if arcade_mode:
+		var movement := car.global_position.distance_to(_arcade_last_position)
+		var movement_limit := 2.0 + car.velocity.length() * delta * 1.7
+		invalid_projection = invalid_projection or movement > movement_limit \
+			or absf(projection.x - distance_along) > maxf(4.0, movement * 2.5 + 1.0)
+		if not invalid_projection:
+			_arcade_last_position = car.global_position
+	if invalid_projection:
 		lateral_distance = 39.0
 		car.on_gravel = false
 		car.in_water = false
@@ -617,13 +853,18 @@ func _update_stage(delta: float) -> void:
 	if in_corridor and distance_along < gate_distance:
 		recovery_distance = maxf(SPAWN_DISTANCE, distance_along - 7.0)
 	var in_gate_window := distance_along >= gate_distance and distance_along <= gate_distance + GATE_WINDOW
+	if arcade_mode:
+		if in_corridor and distance_along < gate_distance:
+			arcade_distance = maxf(arcade_distance, distance_along - SPAWN_DISTANCE)
+		# A gate only counts on a continuous forward crossing inside the road corridor.
+		if in_corridor and in_gate_window and previous_distance < gate_distance:
+			_arcade_checkpoint()
+		return
 	if not in_corridor or not in_gate_window:
 		return
 	var result := elapsed + penalty
 	ghost.checkpoint(result)
-	has_split_delta = ghost.is_comparable(next_gate)
-	if has_split_delta:
-		last_split_delta = ghost.split_delta(next_gate, result)
+	_record_split(result)
 	next_gate += 1
 	if next_gate == gates.size():
 		_finish()
@@ -635,12 +876,107 @@ func _update_stage(delta: float) -> void:
 			% [split, HUD.format_time(elapsed + penalty)], 1.9)
 
 
+func arcade_checkpoint_bonus(index := -1, checkpoint_index := 0) -> float:
+	return ARCADE_CHECKPOINT_BONUSES[stage_index if index < 0 else index][checkpoint_index]
+
+
+func _arcade_checkpoint() -> void:
+	arcade_distance = maxf(arcade_distance, minf(distance_along, finish_distance) - SPAWN_DISTANCE)
+	_record_split(elapsed + penalty)
+	next_gate += 1
+	if next_gate == gates.size():
+		checkpoint_bonus = 0
+		arcade_distance = finish_distance - SPAWN_DISTANCE
+		_finish_arcade(true)
+		return
+	var bonus := arcade_checkpoint_bonus(stage_index, next_gate - 1)
+	checkpoint_bonus = roundi(bonus)
+	arcade_remaining += bonus
+	if _haptics_allowed():
+		_haptics.play_cue(Haptics.Cue.CHECKPOINT)
+	sound.checkpoint()
+	_notify(_localized("CHECKPOINT  %d/%d   +%d S", "ОТСЕЧКА  %d/%d   +%d С")
+		% [next_gate, gates.size() - 1, roundi(bonus)], 2.2)
+
+
+func _record_split(result: float) -> void:
+	run_splits.append(result)
+	has_split_delta = next_gate < comparison_splits.size()
+	if has_split_delta:
+		last_split_delta = result - comparison_splits[next_gate]
+
+
+func _valid_arcade_splits(row: Dictionary) -> PackedFloat32Array:
+	var splits: Variant = row.get("splits")
+	var completed: Variant = row.get("finished", false)
+	var total: Variant = row.get("total_time", 0.0)
+	if not completed is bool or not (total is float or total is int) or not is_finite(float(total)) or float(total) <= 0.0:
+		return PackedFloat32Array()
+	var expected_count: int = row.checkpoints + (1 if completed else 0)
+	if not splits is PackedFloat32Array or splits.size() != expected_count:
+		return PackedFloat32Array()
+	var previous := 0.0
+	for split in splits:
+		if not is_finite(split) or split <= previous or split > float(total) + 0.01:
+			return PackedFloat32Array()
+		previous = split
+	if completed and absf(previous - float(total)) > 0.01:
+		return PackedFloat32Array()
+	return splits.duplicate()
+
+
+func _update_arcade_warning() -> void:
+	var low := arcade_remaining <= 10.0
+	if low and not _arcade_low_time:
+		sound.low_time()
+	_arcade_low_time = low
+
+
+func _finish_arcade(completed: bool) -> void:
+	if phase != Phase.RACING:
+		return
+	phase = Phase.FINISHED
+	arcade_finished = completed
+	if not completed:
+		arcade_remaining = 0.0
+	car.drive_enabled = false
+	_haptics.stop()
+	ghost.hide()
+	sound.stop_note()
+	sound.set_menu_active(true)
+	arcade_result = {
+		"name": _arcade_name,
+		"car": _arcade_car,
+		"date": _arcade_date,
+		"distance": floori(arcade_distance),
+		"checkpoints": mini(next_gate, gates.size() - 1),
+		"remaining_ms": roundi(arcade_remaining * 1000.0),
+		"total_time": elapsed + penalty,
+		"penalty": penalty,
+		"splits": run_splits.duplicate(),
+		"finished": completed,
+	}
+	arcade_rank = arcade_records.submit(Stage.STAGE_IDS[stage_index], arcade_result)
+	new_record = arcade_rank == 0
+	_refresh_arcade_summaries()
+	if _haptics_allowed():
+		_haptics.play_cue(Haptics.Cue.FINISH)
+	if completed:
+		sound.count(true)
+	else:
+		sound.time_expired()
+	if new_record:
+		sound.play_ui_cue("record")
+	_update_hud()
+
+
 func _finish() -> void:
 	phase = Phase.FINISHED
 	car.drive_enabled = false
 	_haptics.stop()
 	ghost.hide()
 	sound.stop_note()
+	sound.set_menu_active(true)
 	var result := elapsed + penalty
 	new_record = best_time <= 0.0 or result < best_time
 	if _haptics_allowed():
@@ -650,34 +986,92 @@ func _finish() -> void:
 		best_time = result
 	if new_replay:
 		ghost.set_best(result)
-	if new_record or new_replay:
+	var summary := _stage_summaries[stage_index]
+	var rows: Array[Dictionary] = summary.time_attack_rows
+	time_rank = TimeRecords.submit(rows, {
+		"name": effective_player_name(), "car": car.spec.display_name,
+		"date": Time.get_date_string_from_system(), "time": result,
+		"penalty": penalty, "splits": run_splits.duplicate(),
+	})
+	summary.best_time = best_time
+	summary.ghost_time = ghost.best_replay_time()
+	summary.ghost_splits = ghost.best_splits.duplicate()
+	if new_record or new_replay or time_rank >= 0:
 		var record := ConfigFile.new()
 		record.load(record_path)
 		var section: String = Stage.RECORD_SECTIONS[stage_index]
 		record.set_value(section, "best_seconds", best_time)
+		record.set_value(section, "time_results", rows.duplicate(true))
 		ghost.write_replay(record, section)
 		var temporary_path := "%s.%d.tmp" % [record_path, OS.get_process_id()]
 		var status := record.save(temporary_path)
 		if status == OK:
 			status = DirAccess.rename_absolute(temporary_path, record_path)
+		if status == OK:
+			_record_config = record
 		if status != OK:
 			if FileAccess.file_exists(temporary_path):
 				DirAccess.remove_absolute(temporary_path)
 			push_warning("Could not save the stage record: " + error_string(status))
 	sound.count(true)
+	if new_record:
+		sound.play_ui_cue("record")
+	_update_hud()
 
 
-func _load_record() -> void:
-	var record := ConfigFile.new()
+func _load_record(reload := true) -> void:
+	if reload:
+		_record_config = ConfigFile.new()
+		_record_config.load(record_path)
 	var section: String = Stage.RECORD_SECTIONS[stage_index]
-	best_time = 0.0
-	if record.load(record_path) == OK:
-		var seconds: Variant = record.get_value(section, "best_seconds", 0.0)
-		if (seconds is float or seconds is int) and is_finite(float(seconds)):
-			best_time = maxf(0.0, float(seconds))
-	ghost.load_replay(record, best_time, gates.size(), section)
+	best_time = TimeRecords.best_time(_record_config, section)
+	ghost.load_replay(_record_config, best_time, gates.size(), section)
 	if ghost.has_replay() and (best_time <= 0.0 or ghost.best_replay_time() < best_time):
 		best_time = ghost.best_replay_time()
+	if reload or _stage_summaries.is_empty():
+		_refresh_stage_summaries()
+	else:
+		_refresh_stage_summary(stage_index)
+		_refresh_arcade_summaries()
+
+
+func _refresh_stage_summaries() -> void:
+	_stage_summaries.resize(_stage_cache.size())
+	for index in _stage_cache.size():
+		_refresh_stage_summary(index)
+	_refresh_arcade_summaries()
+
+
+func _refresh_stage_summary(index: int) -> void:
+	var candidate := _stage_cache[index]
+	var section: String = Stage.RECORD_SECTIONS[index]
+	var seconds := TimeRecords.best_time(_record_config, section)
+	var replay: Dictionary = {}
+	if index == stage_index:
+		if ghost.has_replay():
+			replay = {"seconds": ghost.best_replay_time(), "vehicle": ghost.best_vehicle, "splits": ghost.best_splits}
+	else:
+		replay = Ghost.validated_replay(_record_config, seconds, GATE_FRACTIONS.size(), section)
+	var replay_time: float = replay.get("seconds", 0.0)
+	var replay_splits: PackedFloat32Array = replay.get("splits", PackedFloat32Array())
+	var best := seconds
+	if replay_time > 0.0 and (best <= 0.0 or replay_time < best):
+		best = replay_time
+	_stage_summaries[index] = {
+		"points": candidate.points, "length": candidate.length,
+		"timed_length": candidate.length - FINISH_OFFSET - SPAWN_DISTANCE,
+		"checkpoint_distances": _gate_distances(candidate.length),
+		"best_time": best, "ghost_time": replay_time,
+		"ghost_splits": replay_splits.duplicate(),
+		"time_attack_rows": TimeRecords.results(_record_config, section, seconds, replay, GATE_FRACTIONS.size()),
+		"arcade_distance": -1,
+	}
+
+
+func _refresh_arcade_summaries() -> void:
+	for index in _stage_summaries.size():
+		var rows := arcade_records.results(Stage.STAGE_IDS[index])
+		_stage_summaries[index].arcade_distance = -1 if rows.is_empty() else rows[0].distance
 
 
 func _prepare_resolutions() -> void:
@@ -736,12 +1130,19 @@ func _load_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load(settings_path) != OK:
 		return
+	var name_value: Variant = config.get_value("player", "name", "")
+	if name_value is String:
+		player_name = ArcadeRecords.clean_name(name_value)
 	var interface_value: Variant = config.get_value("language", "interface", "en")
 	var codriver_value: Variant = config.get_value("language", "codriver", "en")
 	var input_value: Variant = config.get_value("controls", "input", "keyboard")
 	var vibration_value: Variant = config.get_value("controls", "vibration", true)
 	var mode_value: Variant = config.get_value("display", "mode", "fullscreen")
 	var resolution_value: Variant = config.get_value("display", "resolution", screen_resolution)
+	var hud_value: Variant = config.get_value("display", "full_hud", true)
+	var stage_value: Variant = config.get_value("selection", "stage", 0)
+	var vehicle_value: Variant = config.get_value("selection", "vehicle", Car.Vehicle.DELTA)
+	var race_mode_value: Variant = config.get_value("selection", "mode", "time")
 	if interface_value is String and interface_value in ["en", "ru"]:
 		interface_language = interface_value
 	if codriver_value is String and codriver_value in ["en", "ru"]:
@@ -754,6 +1155,14 @@ func _load_settings() -> void:
 		screen_mode = mode_value
 	if resolution_value is Vector2i and resolution_value in screen_resolutions:
 		screen_resolution = resolution_value
+	if hud_value is bool:
+		full_hud = hud_value
+	if stage_value is int and stage_value >= 0 and stage_value < Stage.STAGE_IDS.size():
+		stage_index = stage_value
+	if vehicle_value is int and Car.Catalog.has_vehicle(vehicle_value):
+		_selected_vehicle = vehicle_value
+	if race_mode_value is String and race_mode_value in ["time", "arcade"]:
+		arcade_mode = race_mode_value == "arcade"
 
 
 func _change_language(command: StringName) -> void:
@@ -774,12 +1183,17 @@ func _change_language(command: StringName) -> void:
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
+	config.set_value("player", "name", player_name)
 	config.set_value("language", "interface", interface_language)
 	config.set_value("language", "codriver", codriver_language)
 	config.set_value("controls", "input", input_mode)
 	config.set_value("controls", "vibration", vibration_enabled)
 	config.set_value("display", "mode", screen_mode)
 	config.set_value("display", "resolution", screen_resolution)
+	config.set_value("display", "full_hud", full_hud)
+	config.set_value("selection", "stage", _requested_stage_index)
+	config.set_value("selection", "vehicle", _selected_vehicle)
+	config.set_value("selection", "mode", "arcade" if arcade_mode else "time")
 	var temporary_path := "%s.%d.tmp" % [settings_path, OS.get_process_id()]
 	var status := config.save(temporary_path)
 	if status == OK:
@@ -788,6 +1202,17 @@ func _save_settings() -> void:
 		if FileAccess.file_exists(temporary_path):
 			DirAccess.remove_absolute(temporary_path)
 		push_warning("Could not save settings: " + error_string(status))
+
+
+func effective_player_name() -> String:
+	var name := ArcadeRecords.clean_name(player_name)
+	return _localized("Player", "Игрок") if name.is_empty() else name
+
+
+func _set_player_name(value: String) -> void:
+	player_name = ArcadeRecords.clean_name(value)
+	_save_settings()
+	_update_hud()
 
 
 func _localized(english: String, russian: String) -> String:
@@ -886,7 +1311,7 @@ func _update_codriver() -> void:
 
 func _process(delta: float) -> void:
 	_update_stage_cache()
-	if phase != Phase.MENU and phase != Phase.SETTINGS and phase != Phase.PAUSED:
+	if phase not in [Phase.MENU, Phase.SETTINGS, Phase.RECORDS, Phase.PAUSED, Phase.GARAGE]:
 		_update_camera(delta)
 	var driving := phase == Phase.RACING or phase == Phase.FINISHED
 	dust.emitting = driving and car.speed_kph > 20.0 and not car.in_water
@@ -905,7 +1330,7 @@ func _process(delta: float) -> void:
 	stage.update_car_contact(car_pose, wet_speed)
 	var load_amount := Input.get_action_strength(&"throttle") if phase == Phase.RACING else 0.0
 	sound.update_car(delta, car.speed_kph, car.gear, load_amount, car.on_gravel,
-			phase != Phase.PAUSED and phase != Phase.MENU and phase != Phase.SETTINGS, car.normalized_engine_rpm())
+			phase not in [Phase.PAUSED, Phase.MENU, Phase.SETTINGS, Phase.RECORDS, Phase.GARAGE], car.normalized_engine_rpm())
 	_update_hud()
 
 
@@ -913,9 +1338,30 @@ func _update_hud() -> void:
 	_hud_display.phase = phase
 	_hud_display.interface_language = interface_language
 	_hud_display.codriver_language = codriver_language
-	_hud_display.stage_index = _requested_stage_index if phase == Phase.MENU else stage_index
+	_hud_display.stage_index = records_stage_index if phase == Phase.RECORDS else (_requested_stage_index if phase == Phase.MENU else stage_index)
+	_hud_display.arcade_mode = arcade_mode
+	_hud_display.records_arcade = records_arcade
+	_hud_display.full_hud = full_hud
+	_hud_display.stage_summaries = _stage_summaries
+	_hud_display.arcade_remaining = arcade_remaining
+	_hud_display.arcade_checkpoint_bonus = roundi(arcade_checkpoint_bonus(_hud_display.stage_index))
+	_hud_display.arcade_last_checkpoint_bonus = roundi(arcade_checkpoint_bonus(_hud_display.stage_index, 3))
+	_hud_display.arcade_distance = floori(arcade_distance)
+	_hud_display.arcade_finished = arcade_finished
+	_hud_display.arcade_player_name = _arcade_name
+	_hud_display.arcade_rank = arcade_rank
+	_hud_display.time_rank = time_rank
+	_hud_display.arcade_result = arcade_result
+	_hud_display.previous_arcade_result = previous_arcade_result
+	_hud_display.player_name = player_name
+	if phase == Phase.RECORDS or (phase == Phase.FINISHED and arcade_mode):
+		_hud_display.arcade_rows = arcade_records.results(Stage.STAGE_IDS[_hud_display.stage_index])
+	else:
+		_hud_display.arcade_rows.clear()
+	var summary := _stage_summaries[_hud_display.stage_index]
+	_hud_display.time_attack_rows = summary.time_attack_rows
 	_hud_display.stage_names.assign(Stage.STAGE_NAMES_RU if interface_language == "ru" else Stage.STAGE_NAMES)
-	_hud_display.stage_length = _stage_cache[_hud_display.stage_index].length
+	_hud_display.stage_length = summary.length
 	_hud_display.stage_loading = phase == Phase.MENU and _requested_stage_index != stage_index
 	_hud_display.screen_mode = screen_mode
 	_hud_display.screen_resolution = screen_resolution
@@ -923,24 +1369,34 @@ func _update_hud() -> void:
 	_hud_display.input_mode = input_mode
 	_hud_display.vibration_enabled = vibration_enabled
 	_hud_display.total_time = maxf(0.0, elapsed + penalty)
-	_hud_display.best_time = best_time
+	_hud_display.best_time = summary.best_time if phase in [Phase.MENU, Phase.RECORDS] else best_time
+	_hud_display.previous_best = previous_best
+	_hud_display.comparison_time = comparison_time
+	_hud_display.comparison_splits = comparison_splits
+	_hud_display.run_splits = run_splits
+	_hud_display.checkpoint_bonus = checkpoint_bonus
+	_hud_display.gates = summary.checkpoint_distances
+	_hud_display.remaining_distance = maxf(0.0, gates[next_gate] - distance_along) if next_gate < gates.size() else 0.0
 	_hud_display.penalty = penalty
 	_hud_display.new_record = new_record
 	_hud_display.countdown_number = maxi(1, ceili(countdown - COUNTDOWN_EPSILON))
 	_hud_display.show_start_signal = go_seconds > 0.0
 	_hud_display.speed_kph = car.speed_kph
 	_hud_display.gear = car.gear
+	_hud_display.engine_rpm = car.engine_rpm
+	_hud_display.redline_rpm = car.spec.redline_rpm
 	_hud_display.stage_progress = distance_along / finish_distance
 	_hud_display.notice = _hud_notice()
 	_hud_display.muted = sound.muted
 	_hud_display.headlights = car.headlights_on
-	_hud_display.has_ghost = ghost.has_replay()
-	_hud_display.ghost_time = ghost.best_replay_time()
+	var menu_mode := records_arcade if phase == Phase.RECORDS else arcade_mode
+	_hud_display.has_ghost = not menu_mode and summary.ghost_time > 0.0
+	_hud_display.ghost_time = summary.ghost_time
 	_hud_display.ghost_progress = ghost_progress
 	_hud_display.show_ghost_progress = ghost_progress_visible and (phase == Phase.RACING or phase == Phase.PAUSED)
 	_hud_display.has_split_delta = has_split_delta
 	_hud_display.split_delta = last_split_delta
-	_hud_display.checkpoint = next_gate
+	_hud_display.checkpoint = mini(next_gate, gates.size() - 1) if arcade_mode else next_gate
 
 	var note := _current_pace_note() if phase == Phase.RACING else null
 	if note == null:

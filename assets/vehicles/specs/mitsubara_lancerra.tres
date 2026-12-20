@@ -1,0 +1,56 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_spec.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/rally_classic_model.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 3
+display_name = "LANCERRA EVO VI"
+model_script = ExtResource("2")
+model_credit = "WHEGA · CC BY 4.0"
+mass_kg = 1230.0
+wheelbase = 2.51
+track_front = 1.52
+track_rear = 1.507
+wheel_radius = 0.318
+body_length = 4.35
+body_width = 1.77
+center_of_mass_height = 0.49
+front_weight_fraction = 0.60
+inertia_kg_m2 = Vector3(1460, 1625, 435)
+front_spring_rate = 32800.0
+rear_spring_rate = 30200.0
+front_damping = 3900.0
+rear_damping = 3550.0
+bump_travel = 0.18
+droop_travel = 0.18
+anti_roll_rate = 13600.0
+wheel_inertia = 1.46
+max_steering_angle = 0.55
+steering_response = 10.5
+high_speed_steering_angle = 0.090
+front_cornering_stiffness = 9.6
+rear_cornering_stiffness = 8.9
+surface_grip = Vector4(0.97, 0.55, 0.46, 1.24)
+rolling_resistance = Vector4(0.037, 0.085, 0.13, 0.015)
+drag_area = 0.88
+front_torque_fraction = 0.51
+rear_torque_bias = 3.0
+drivetrain_efficiency = 0.87
+forward_ratios = PackedFloat32Array(3.05, 2.14, 1.60, 1.25, 1.01, 0.86)
+reverse_ratio = 3.1
+final_drive = 4.25
+idle_rpm = 950.0
+redline_rpm = 6800.0
+upshift_rpm = 6350.0
+downshift_rpm = 3350.0
+launch_rpm = 3150.0
+shift_duration = 0.11
+torque_curve = PackedVector2Array(950, 110, 1800, 220, 2600, 414, 3500, 500, 4400, 453, 5500, 370, 6350, 310, 6800, 245)
+turbo_response = 8.5
+brake_torque = 5900.0
+front_brake_fraction = 0.67
+handbrake_torque = 4300.0
+abs_enabled = true
+reverse_speed_limit = 8.0

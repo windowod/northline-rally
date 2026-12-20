@@ -15,6 +15,19 @@ Sources:
 
 The inertia tensor, center-of-mass height, damper coefficients, tire grip, effective rolling resistance and detailed torque response are calibration estimates. The gravel setup represents a road-based Delta prepared for rally stages. The factory asphalt performance is a reference for verification. The fictional [Northline Coupé](../assets/vehicles/specs/northline_coupe.tres) has its own lighter chassis, six-speed gearbox and rear-wheel drive.
 
+## Group A competition cars
+
+The [Lancerra Evo VI](../assets/vehicles/specs/mitsubara_lancerra.tres) draws on the 1999 Mitsubishi Lancer Evolution VI, which used a two-litre turbo engine and remained in Group A. Mitsubishi lists 4.35 m overall length, 1.77 m width, 290 PS and around 510 Nm of peak engine torque for that season. The game uses a 1,230 kg competition chassis, a six-speed gearbox and 51/49 front/rear torque distribution. The engine model has its strongest torque in the middle of the rev range. See the [Mitsubishi Motors WRC archive](https://www.mitsubishi-motors.com/en/brand/motorsports/wrc/1999/) and [FIA homologation A-5585](https://historicdb.fia.com/car/mitsubishi-lancer-evolution-cp9a-1998).
+
+The [Escora RS](../assets/vehicles/specs/forde_escora.tres) draws on the Ford Escort RS Cosworth. Its seven ratios follow the competition MS90 gearbox documented in Ford Motorsport's Group A workshop guide. The game uses a 1,240 kg chassis, a 2.55 m wheelbase, a rear-biased 45/55 torque split and an estimated combined final-drive reduction that suits the competition gearset. The engine develops maximum torque around 4,200 rpm with a slower turbo response and closely spaced upper gears. See the [Ford Motorsport Group A manual](https://www.valvers.com/dl/engineering/cossiebuild_gpa_complete.pdf) and [FIA homologation records](https://historicdb.fia.com/car/ford-escort-rs-cosworth).
+
+The detailed torque curves, inertia tensors, axle weight and torque distributions, gear reductions, tire grip and suspension settings are simulation estimates. The Escora's individual forward ratios use the published MS90 figures. The following results were measured by the game's fixed-step test on a level surface.
+
+| Vehicle | Asphalt 0–100 km/h | Asphalt 100–0 km/h | Gravel 0–50 km/h |
+| --- | ---: | ---: | ---: |
+| Lancerra Evo VI | 4.00 s | 34.5 m | 1.80 s |
+| Escora RS | 4.18 s | 35.2 m | 1.87 s |
+
 ## Adding a car
 
 1. Create a new `.tres` resource with the [vehicle specification script](../scripts/vehicles/vehicle_spec.gd) and fill in its mass, dimensions, suspension, tires, transmission, engine, braking and steering characteristics. Copy an existing resource as a starting point and change the values for the new car.
@@ -26,6 +39,7 @@ All lengths, loads and performance data in the specifications use SI units excep
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/vehicle_physics.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/classic_vehicle_physics.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/smoke.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/stages.gd
 ```

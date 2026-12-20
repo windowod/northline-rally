@@ -107,44 +107,53 @@ func set_best(result_time: float) -> void:
 
 func load_replay(record: ConfigFile, result_time: float, gate_count: int, section := SECTION) -> void:
 	hide()
-	best_samples.clear()
-	best_splits.clear()
+	best_samples = PackedFloat32Array()
+	best_splits = PackedFloat32Array()
 	_best_replay_seconds = 0.0
+	var replay := validated_replay(record, result_time, gate_count, section)
+	if replay.is_empty():
+		return
+	best_vehicle = replay.vehicle
+	# ConfigFile values share mutable packed arrays with their callers. Keep the
+	# live ghost independent of cached records when moving between stages.
+	best_samples = replay.samples.duplicate()
+	best_splits = replay.splits.duplicate()
+	_best_replay_seconds = replay.seconds
+	_build_model()
+
+
+static func validated_replay(record: ConfigFile, result_time: float, gate_count: int, section := SECTION) -> Dictionary:
 	var version: Variant = record.get_value(section, "ghost_version", 0)
 	if version not in [LEGACY_VERSION, VERSION]:
-		return
+		return {}
 	# Older recordings shared their time with the historic scalar record. A newer
 	# recording can be slower while the player is building a replay of their best run.
 	var seconds: Variant = record.get_value(section, "ghost_seconds", result_time)
 	if not (seconds is float or seconds is int) or not is_finite(float(seconds)) or float(seconds) <= 0.0:
-		return
+		return {}
 	var vehicle: Variant = record.get_value(section, "ghost_vehicle", -1)
 	var samples: Variant = record.get_value(section, "ghost_samples", PackedFloat32Array())
 	var splits: Variant = record.get_value(section, "ghost_splits", PackedFloat32Array())
 	if not vehicle is int or not Catalog.has_vehicle(vehicle):
-		return
+		return {}
 	if not samples is PackedFloat32Array or not splits is PackedFloat32Array:
-		return
+		return {}
 	if version == LEGACY_VERSION:
 		samples = _upgrade_samples(samples)
 	if not _valid_samples(samples, float(seconds)) or not _valid_splits(splits, float(seconds), gate_count):
-		return
-	best_vehicle = vehicle
-	best_samples = samples
-	best_splits = splits
-	_best_replay_seconds = float(seconds)
-	_build_model()
+		return {}
+	return {"vehicle": vehicle, "samples": samples, "splits": splits, "seconds": float(seconds)}
 
 
 func write_replay(record: ConfigFile, section := SECTION) -> void:
 	record.set_value(section, "ghost_version", VERSION)
 	record.set_value(section, "ghost_seconds", _best_replay_seconds)
 	record.set_value(section, "ghost_vehicle", best_vehicle)
-	record.set_value(section, "ghost_samples", best_samples)
-	record.set_value(section, "ghost_splits", best_splits)
+	record.set_value(section, "ghost_samples", best_samples.duplicate())
+	record.set_value(section, "ghost_splits", best_splits.duplicate())
 
 
-func _upgrade_samples(legacy: PackedFloat32Array) -> PackedFloat32Array:
+static func _upgrade_samples(legacy: PackedFloat32Array) -> PackedFloat32Array:
 	var upgraded := PackedFloat32Array()
 	if legacy.size() % LEGACY_STRIDE != 0:
 		return upgraded
@@ -155,7 +164,7 @@ func _upgrade_samples(legacy: PackedFloat32Array) -> PackedFloat32Array:
 	return upgraded
 
 
-func _valid_samples(samples: PackedFloat32Array, result_time: float) -> bool:
+static func _valid_samples(samples: PackedFloat32Array, result_time: float) -> bool:
 	if samples.size() < STRIDE * 2 or samples.size() % STRIDE != 0:
 		return false
 	if not is_zero_approx(samples[0]) or absf(samples[samples.size() - STRIDE] - result_time) > 0.01:
@@ -174,7 +183,7 @@ func _valid_samples(samples: PackedFloat32Array, result_time: float) -> bool:
 	return true
 
 
-func _valid_splits(splits: PackedFloat32Array, result_time: float, gate_count: int) -> bool:
+static func _valid_splits(splits: PackedFloat32Array, result_time: float, gate_count: int) -> bool:
 	if splits.size() != gate_count or splits.is_empty():
 		return false
 	if absf(splits[-1] - result_time) > 0.01:
@@ -256,6 +265,7 @@ func _build_model() -> void:
 	_model_vehicle = best_vehicle
 	var specification := Catalog.create_spec(best_vehicle)
 	_model = specification.model_script.new()
+	_model.configure_spec(specification)
 	add_child(_model)
 	_model.configure_wheel_geometry(specification)
 	_model.reset_pose()

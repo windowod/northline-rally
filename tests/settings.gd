@@ -57,6 +57,15 @@ func _run() -> void:
 		"Tab and Enter return to the translated main menu")
 	_check_layouts("Russian title")
 	await _capture("title-ru")
+	_key(KEY_V)
+	await _process_update()
+	_check(game.phase == Rally.Phase.GARAGE and "ВЫБРАТЬ АВТО" in game.hud.buttons[&"garage_confirm"].text,
+		"Garage uses the selected interface language")
+	_check_layouts("Russian garage")
+	await _capture("garage-ru")
+	_key(KEY_ESCAPE)
+	await _process_update()
+	_check(game.phase == Rally.Phase.MENU and game.car.vehicle == vehicle, "Escape cancels the garage selection")
 	if DisplayServer.get_name() != "headless":
 		_click(game.hud.buttons[&"settings"].get_global_rect().get_center())
 	else:

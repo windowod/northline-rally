@@ -98,6 +98,10 @@ func update_motion(
 	_set_lens_emission(_brake, 1.7 if braking else 0.32)
 
 
+func configure_spec(_spec: Resource) -> void:
+	pass
+
+
 func configure_wheel_geometry(spec: Resource) -> void:
 	for index in mini(4, _wheel_spin.size()):
 		var position: Vector3 = spec.wheel_position(index)

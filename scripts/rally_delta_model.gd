@@ -18,10 +18,14 @@ var _detail_materials: Dictionary[String, Material] = {}
 
 
 func _ready() -> void:
-	_delta = DELTA_ASSET.instantiate()
+	_delta = _asset_scene().instantiate()
 	super._ready()
 	if get_parent() is PhysicsBody3D:
 		_build_reflections()
+
+
+func _asset_scene() -> PackedScene:
+	return DELTA_ASSET
 
 
 func _build_reflections() -> void:
@@ -67,7 +71,7 @@ func _build_body() -> void:
 			geometry.set_surface_override_material(index, _detail_materials[material_name])
 	_headlight_lens = _detail_materials.get("DeltaHeadlights")
 	_brake = _detail_materials.get("DeltaTaillights")
-	assert(_headlight_lens != null and _brake != null, "Lancia Delta is missing its lamp materials")
+	assert(_headlight_lens != null and _brake != null, "Vehicle asset is missing its lamp materials")
 
 
 func _build_wheels() -> void:
@@ -108,7 +112,7 @@ func _build_headlights() -> void:
 func _asset_node(node_name: StringName) -> Node3D:
 	var required := _delta.find_child(node_name, true, false) as Node3D
 	if required == null:
-		push_error("Lancia Delta asset is missing node " + node_name)
+		push_error("Vehicle asset is missing node " + node_name)
 	return required
 
 

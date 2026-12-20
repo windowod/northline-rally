@@ -142,6 +142,9 @@ func _check_replay_and_improve() -> void:
 	await _frames(3)
 	_key(KEY_V)
 	await _frames(2)
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	await _frames(2)
 	_check(game.car.vehicle == Rally.Car.Vehicle.NORTHLINE and not game.ghost.visible,
 		"Menu hides the ghost while switching vehicles")
 	_key(KEY_ENTER)

@@ -1,6 +1,6 @@
 # Northline Rally
 
-Race a Lancia Delta or Northline Coupé on five alpine gravel stages — High Pass, Pine Ridge, Slate Gorge, Clearwater Basin and Summit Run. Follow the pace notes, negotiate ramps, pits, standing water and elevation changes, clear four checkpoints and beat your personal best on each stage.
+Race the Deltra HF, Northline Coupé, Lancerra Evo VI or Escora RS on five alpine gravel stages — High Pass, Pine Ridge, Slate Gorge, Clearwater Basin and Summit Run. Follow the pace notes, negotiate ramps, pits, standing water and elevation changes, clear four checkpoints and beat your personal best on each stage.
 
 Pine Ridge zigzags between three forest-road legs with braking zones and crests. Slate Gorge sweeps around a ridge before turning back down the valley. Clearwater Basin follows a horseshoe around a lake with wet chicanes and five water crossings, while Summit Run climbs through opposing mountain terraces and uphill hairpins. Closed access-road junctions mark changes of bearing. Rock obstructions cut into alternate lanes, with roadside arrows and bilingual co-driver calls guiding drivers through the remaining passage. Jumps and flooded dips span the full drivable width. The redesigned stages have their own best times and ghosts, with the previous layouts' records preserved in the save file.
 
@@ -8,11 +8,17 @@ Pine Ridge zigzags between three forest-road legs with braking zones and crests.
 
 ## How to play
 
-Choose a stage on the title screen, press **Enter** to start and **V** to change cars. Open **Settings** to configure the game.
+Choose a stage, car and mode on the title screen, then press **Start Stage**. **Time Attack** is a race for the best stage time. In **Arcade · 60 s**, you drive as far as possible before time runs out. The menu remembers your last selection. Open the 3D garage with **V** or the vehicle button. Browse the cars with the arrow keys, gamepad D-pad or mouse, inspect the model and its specifications, and confirm with Enter/A or return with Esc/B.
+
+In Arcade, you begin with 60 seconds, earn more time at each of the four checkpoints, and lose three seconds when you recover to the road. The checkpoint bonus is 10 seconds on High Pass, 30 on Pine Ridge and 35 on Summit Run. Slate Gorge and Clearwater Basin award 40 seconds at each of the first three checkpoints, followed by 35 and 25 seconds respectively at the last checkpoint. Your result is the furthest valid distance from the start, followed by the number of checkpoints and time remaining. The result screen highlights your entry when it qualifies for the stage's local top 10. Browse records for both modes and every stage from the title screen. Time Attack keeps its existing personal bests and ghosts.
+
+Open **Settings** to configure the game.
 
 - **Language** lets you select English or Russian independently for the interface and the co-driver.
 - **Screen** lets you switch between fullscreen and windowed mode and choose the resolution. The game starts in fullscreen at the current display resolution by default.
 - **Controls** lets you select keyboard or gamepad and refer to the illustrated control scheme. Gamepad vibration can be switched off here. It responds to the road surface, tire slip, braking, gear shifts, engine load, and impacts. Distinct pulses mark the start, checkpoints and finish, with a separate sequence for personal bests.
+- **Player** lets you edit the name attached to your Arcade results in English or Russian. Existing entries keep the name used during their run.
+- The HUD can be shown in full or minimal form.
 
 The game remembers your settings locally. Both languages default to English.
 
@@ -36,6 +42,8 @@ On macOS, use `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`
 | Keyboard | Gamepad | Action |
 | --- | --- | --- |
 | Enter | A | Start, resume, retry, or confirm a selection |
+| Enter after choosing a race setup | Start | Launch the selected stage |
+| T / F2 | LB / RB | Choose Time Attack / Arcade on the title screen |
 | V | D-pad, then A | Switch cars on the title screen |
 | Left / Right | D-pad, then A | Select a stage on the title screen |
 | F1 | D-pad, then A | Open Settings on the title screen |
@@ -49,14 +57,16 @@ On macOS, use `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`
 | M | Right stick button | Toggle sound |
 | R | View / Select | Restart the run |
 | Esc | Start | Pause or resume a run |
-| Esc | B | Return from results, or close Settings |
+| Esc | B | Return from results, or close Settings or the garage |
+| V | Select the vehicle button | Open the 3D garage |
+| Mouse drag | Right stick | Rotate the preview in the garage |
 | Tab / Shift+Tab, arrows | D-pad / Left stick | Navigate menus |
 
 ## Screenshots
 
-| Title screen | Stage results |
+| Title screen | Garage |
 | --- | --- |
-| ![Northline Rally title screen and vehicle selector](docs/screenshots/menu.jpg) | ![High Pass finish screen with the stage time](docs/screenshots/finish.jpg) |
+| ![Northline Rally stage and mode selection](docs/screenshots/menu.jpg) | ![Northline Rally garage and vehicle specifications](docs/screenshots/garage.jpg) |
 
 ## Roadmap
 
@@ -68,11 +78,12 @@ On macOS, use `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`
 
 ### New features
 
+- [x] **Arcade · 60 seconds.** Reach the next checkpoint before the timer runs out, with a local top 10 for each stage and a persistent player name.
 - [x] **Five stages.** Longer, more winding alpine routes with jumps, dry and flooded pits, puddles, climbs and descents.
 - [x] **Terrain pace notes.** English and Russian radio calls for upcoming road hazards and grades.
 - [x] **Screen and controls.** Fullscreen at the display's current resolution, adjustable resolution, gamepad input and illustrated controls.
 
-- [x] **Vehicle physics.** Four-wheel suspension, tire slip, torque-based engines and independent car specifications. The Delta uses permanent AWD and the Northline Coupé uses RWD.
+- [x] **Vehicle physics.** Four-wheel suspension, tire slip, torque-based engines and independent car specifications. The Deltra HF, Lancerra Evo VI and Escora RS use permanent AWD, and the Northline Coupé uses RWD.
 
 ### Future ideas
 
@@ -108,6 +119,15 @@ godot --headless --path . --fixed-fps 60 --script res://tests/roadmap_02.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/settings.gd
 ```
 
+The Arcade tests check the countdown, checkpoint bonuses, recovery penalties, pause and restart, keyboard and gamepad menu navigation, player names and persistent stage rankings.
+
+```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/arcade.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/menu_ux.gd
+```
+
+The [automated Arcade drives](tests/arcade_drives.gd) compare cautious, fast and overaggressive driving through the real physics and input mappings.
+
 The stage design test checks the density of corners, road-edge collisions, passable rock obstructions, full-width obstacles, complete drives on stages 2–5, and separate records for the redesigned routes.
 
 ```sh
@@ -129,7 +149,11 @@ The original Northline Rally game code is licensed under the [MIT License](LICEN
 ## Asset credits
 
 - TARANTULA created the original Lancia Delta model and body texture under CC BY 4.0. Northline Rally adapts the model for steering, wheel animation, and working lights. [Vehicle credits](assets/vehicles/lancia_delta/ATTRIBUTION.md)
+- whega created the original Ford Escort RS Cosworth printable model under CC BY 4.0. Northline Rally adapts the body, wing and wheels as Escora RS, with new textures, working lights and wheel pivots. [Vehicle credits](assets/vehicles/forde_escora/ATTRIBUTION.md)
+- whega created the original Mitsubishi Lancer Evolution VI printable model under CC BY 4.0. Northline Rally adapts it as Lancerra Evo VI. [Vehicle credits](assets/vehicles/mitsubara_lancerra/ATTRIBUTION.md)
 - High Pass uses assets from Poly Haven and Free Game 3D Assets, with mountain relief adapted from Copernicus DEM. [Environment credits](assets/stage/ATTRIBUTION.md)
 - The offline English and Russian radio co-driver recordings were generated with Piper and encoded as Ogg Vorbis. [Voice credits](assets/codriver/ATTRIBUTION.md)
 - The title-screen track is **Super Wreck Roadway** by Umplix, released under CC0. [Music credits](assets/music/ATTRIBUTION.md)
 - The title-screen illustration was created with ImageGen.
+- Stage previews and garage thumbnails were rendered from the game. [Menu artwork credits](assets/ui/ATTRIBUTION.md)
+- The bundled UI fonts use the Roboto, Roboto Condensed and Roboto Mono families under the SIL Open Font License. [Font credits](assets/ui/fonts/ATTRIBUTION.md)
